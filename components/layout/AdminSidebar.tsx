@@ -10,10 +10,11 @@ import {
   ShoppingBag,
   BarChart3,
   AlertCircle,
-  Settings,
   X,
   ShieldAlert,
+  Layers,
 } from 'lucide-react';
+import { useTranslation } from '@/lib/locales/translate';
 
 interface AdminSidebarProps {
   mobileOpen: boolean;
@@ -22,14 +23,16 @@ interface AdminSidebarProps {
 
 export default function AdminSidebar({ mobileOpen, setMobileOpen }: AdminSidebarProps) {
   const pathname = usePathname();
+  const { t: tt } = useTranslation();
 
   const NAV_ITEMS = [
-    { label: 'Overview', href: '/admin', icon: LayoutDashboard },
-    { label: 'User Governance', href: '/admin/users', icon: Users, badge: 'Farmers & Buyers' },
-    { label: 'Product Approvals', href: '/admin/products', icon: Package, badge: 'Review' },
-    { label: 'Order Oversight', href: '/admin/orders', icon: ShoppingBag },
-    { label: 'Analytics & Reports', href: '/admin/reports', icon: BarChart3 },
-    { label: 'Disputes & Complaints', href: '/admin/complaints', icon: AlertCircle, badge: 'Desk' },
+    { label: tt('nav.adminOverview'), href: '/admin', icon: LayoutDashboard },
+    { label: tt('nav.adminUsers'), href: '/admin/users', icon: Users, badge: 'Farmers & Buyers' },
+    { label: tt('nav.adminProducts'), href: '/admin/products', icon: Package, badge: 'Review' },
+    { label: tt('nav.adminOrders'), href: '/admin/orders', icon: ShoppingBag },
+    { label: tt('nav.blockchainLedger'), href: '/admin/blockchain', icon: Layers, badge: 'Polygon' },
+    { label: tt('nav.adminReports'), href: '/admin/reports', icon: BarChart3 },
+    { label: tt('nav.adminComplaints'), href: '/admin/complaints', icon: AlertCircle, badge: 'Desk' },
   ];
 
   return (

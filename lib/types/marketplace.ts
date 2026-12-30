@@ -16,6 +16,7 @@ export interface UserProfile {
   farmSizeAcres?: number;
   farmingType?: 'Organic' | 'Precision' | 'Conventional' | 'Hydroponic';
   cropsGrown?: string[];
+  preferredLanguage?: 'en' | 'kn' | 'hi';
   createdAt: string;
   passwordHash?: string;
 }
@@ -77,18 +78,71 @@ export interface MarketplaceProduct {
   };
   farmerRating: number;
   isVerifiedFarmer: boolean;
+  verificationStatus?: string;
+  isDemoFarmer?: boolean;
+  isAvailable?: boolean;
   qualityGrade: 'A+' | 'A' | 'B';
-  harvestDate: string;
+  harvestDate?: string | null;
   isOrganic: boolean;
   organicCertNo?: string;
-  freshnessScore: number;
+  freshnessScore?: number | null;
   description: string;
   deliveryEstimateDays: string;
   minBulkQty?: number;
   bulkDiscountPct?: number;
+  variety?: string;
+  farmLocation?: string;
+  storageInstructions?: string;
+  mandiReference?: {
+    commodity: string;
+    modalPriceKg: number;
+    minPriceKg: number;
+    maxPriceKg: number;
+    modalPriceQuintal: number;
+    market: string;
+    district: string;
+    state: string;
+    arrivalDate: string;
+    dataSource: string;
+    proximityLabel?: string;
+  } | null;
   reviewsCount: number;
   status: 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK' | 'PAUSED';
   createdAt: string;
+}
+
+export interface VerifiedFarmerSummary {
+  id: string;
+  name: string;
+  farmName: string | null;
+  avatarUrl: string | null;
+  isVerified: boolean;
+  verificationStatus: string;
+  location: {
+    villageOrCity: string;
+    district: string;
+    state: string;
+    pincode: string;
+  };
+  proximityLabel: string | null;
+  farmSizeAcres: number | null;
+  farmingType: string | null;
+  rating: number | null;
+  reviewsCount: number;
+  activeProductsCount: number;
+  products: Array<{
+    id: string;
+    name: string;
+    category: string;
+    price: number;
+    quantity: number;
+    unit: string;
+    imageUrl: string | null;
+    harvestDate: string | null;
+    qualityGrade: string;
+    isOrganic: boolean;
+  }>;
+  joinedAt: string | null;
 }
 
 export interface CartItem {
@@ -120,7 +174,7 @@ export interface DeliveryMethod {
   estimateDays: string;
 }
 
-export type PaymentMethodType = 'UPI' | 'CARD' | 'NET_BANKING' | 'WALLET' | 'COD';
+export type PaymentMethodType = 'UPI' | 'CARD' | 'NET_BANKING' | 'WALLET' | 'COD' | 'FARMER_DIRECT_UPI';
 
 export interface OrderItem {
   productId: string;
@@ -169,11 +223,15 @@ export interface Order {
   tax: number;
   totalAmount: number;
   paymentMethod: PaymentMethodType;
-  paymentStatus: 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+  paymentStatus: 'PENDING' | 'PENDING_COD' | 'PENDING_VERIFICATION' | 'PAID' | 'FAILED' | 'REFUNDED';
   orderStatus: OrderStatus;
   trackingSteps: TrackingStep[];
   courierPartner?: string;
   trackingNumber?: string;
+  transactionReference?: string;
+  blockchainTxHash?: string;
+  blockchainRecordHash?: string;
+  blockNumber?: number;
 }
 
 export interface MandiPriceItem {

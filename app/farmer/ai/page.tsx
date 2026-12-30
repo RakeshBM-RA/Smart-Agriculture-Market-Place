@@ -1,247 +1,538 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
   Bot,
   Send,
-  Mic,
   Sparkles,
   Trash2,
   CheckCircle2,
   ChevronLeft,
-  Info,
   Loader2,
-  HelpCircle,
+  Cpu,
+  MapPin,
+  Mic,
+  MicOff,
+  Volume2,
+  TrendingUp,
+  AlertCircle,
 } from 'lucide-react';
+import { useMarketplace } from '@/lib/context/MarketplaceContext';
 
 interface AIMessage {
   id: string;
   sender: 'user' | 'ai';
   text: string;
   timestamp: string;
+  isError?: boolean;
 }
 
-export default function AIAssistantPage() {
-  const QUICK_PROMPTS = [
-    'Best crop for my land in Mandya (Red Loamy)?',
-    'Current market price benchmark for Tomato?',
-    'When should I irrigate Zone 1 with rain coming?',
-    'How can I control leaf curl pest on Chillies?',
-    'Which crop has high demand this week?',
-  ];
+const QUICK_PROMPTS = [
+  'Best crops to grow in my current location?',
+  'Latest APMC market price for Tomato & Onion?',
+  'Check my latest IoT soil moisture & weather advice',
+  'How to control leaf curl pest organically on Chilli?',
+  'What products & orders do I currently have?',
+];
+
+function renderInlineBold(line: string) {
+  const parts = line.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-bold text-slate-900">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function FormattedAIText({ text }: { text: string }) {
+  const lines = text.split(/\r?\n/);
+  return (
+    <div className="space-y-1.5 text-sm leading-relaxed text-slate-800 break-words">
+      {lines.map((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line) return <div key={idx} className="h-1" />;
+
+        if (/^#{1,3}\s+/.test(line)) {
+          const heading = line.replace(/^#{1,3}\s+/, '');
+          return (
+            <h4 key={idx} className="font-extrabold text-emerald-900 text-sm pt-1">
+              {renderInlineBold(heading)}
+            </h4>
+          );
+        }
+
+        if (/^[-*•]\s+/.test(line)) {
+          const body = line.replace(/^[-*•]\s+/, '');
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-1">
+              <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
+              <div className="flex-1">{renderInlineBold(body)}</div>
+            </div>
+          );
+        }
+
+        const numMatch = line.match(/^(\d+[.)])\s+(.*)$/);
+        if (numMatch) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-1">
+              <span className="font-bold text-emerald-700 text-xs mt-0.5 shrink-0">{numMatch[1]}</span>
+              <div className="flex-1">{renderInlineBold(numMatch[2])}</div>
+            </div>
+          );
+        }
+
+        return <p key={idx}>{renderInlineBold(line)}</p>;
+      })}
+    </div>
+  );
+}
+
+export default function AIFarmAgronomistPage() {
+  const { user, currentLocation } = useMarketplace();
+
+  const profileLocation = [user?.villageOrCity, user?.district, user?.state]
+    .filter(Boolean)
+    .join(', ');
+  const locText = currentLocation || profileLocation || 'Karnataka';
+
+  const makeWelcome = useCallback(() => {
+    const targetName = user?.name || 'Farmer';
+    return `Namaste ${targetName}! I am your AgriSmart AI Farm Agronomist powered by Google Gemini. Ask me about crops for ${locText}, live IoT soil readings, official daily AGMARKNET mandi rates, pest management, or your farm orders and listings.`;
+  }, [user?.name, locText]);
 
   const [messages, setMessages] = useState<AIMessage[]>([
     {
-      id: 'ai-welcome',
+      id: 'welcome-init',
       sender: 'ai',
-      text: `Namaste Ramesh Patel! I am your Smart Agriculture AI Agronomist. I analyze your soil moisture telemetry, APMC mandi trend patterns, and crop disease symptoms to provide actionable farming guidance. How can I help your farm today?`,
-      timestamp: '10:00 AM',
+      text: makeWelcome(),
+      timestamp: 'Now',
     },
   ]);
 
   const [inputPrompt, setInputPrompt] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [isRecording, setIsRecording] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const [listening, setListening] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
+  const [liveMoisture, setLiveMoisture] = useState<number | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
+  const didRunQueryParamRef = useRef(false);
+
+  useEffect(() => {
+    setMessages((prev) => {
+      const hasConversation = prev.some((m) => m.sender === 'user');
+      if (hasConversation) return prev;
+      return [
+        {
+          id: 'welcome-init',
+          sender: 'ai',
+          text: makeWelcome(),
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ];
+    });
+  }, [makeWelcome]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
 
-  const handleSendMessage = (textToSend?: string) => {
-    const text = textToSend || inputPrompt;
-    if (!text.trim()) return;
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setInterval(() => {
+      setCooldown((c) => (c <= 1 ? 0 : c - 1));
+    }, 1000);
+    return () => clearInterval(t);
+  }, [cooldown]);
 
-    const userMsg: AIMessage = {
-      id: `user-${Date.now()}`,
-      sender: 'user',
-      text,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+  useEffect(() => {
+    let active = true;
+    fetch('/api/iot/live')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active) return;
+        const m = data?.sensors?.soilMoisture?.value ?? data?.sensors?.soilMoisture?.lastKnown;
+        if (typeof m === 'number' && Number.isFinite(m)) setLiveMoisture(m);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
     };
+  }, []);
 
-    setMessages((prev) => [...prev, userMsg]);
-    setInputPrompt('');
-    setIsTyping(true);
+  const handleSendMessage = useCallback(
+    async (textToSend?: string) => {
+      const text = (textToSend ?? inputPrompt).trim();
+      if (!text || isTyping || cooldown > 0) return;
 
-    // AI intelligent agronomic reasoning
-    setTimeout(() => {
-      let reply = '';
-      const q = text.toLowerCase();
-
-      if (q.includes('price') || q.includes('tomato')) {
-        reply = `🍅 **Tomato Market Intelligence:**\nAt APMC Yeshwanthpur, the current modal reference price is **₹40/kg** with High Demand (+14% WoW). Our AI suggests listing your A+ graded tomatoes at **₹42–₹45/kg** for direct delivery over the next 2–3 days.`;
-      } else if (q.includes('irrigate') || q.includes('water')) {
-        reply = `💧 **Irrigation Advisory:**\nYour IoT sensor mesh currently reports Zone 1 soil moisture at **62%** (within the optimal 45–70% range). Since ECMWF models predict a 72% chance of rain tomorrow afternoon, **hold off on irrigation** to avoid waterlogging and conserve ~18,500 Liters!`;
-      } else if (q.includes('pest') || q.includes('curl') || q.includes('chilli')) {
-        reply = `🌿 **Pest Defense Protocol:**\nChilli leaf curl is primarily vectored by whiteflies and thrips. Recommended organic control:\n1. Install yellow sticky traps (15 traps/acre).\n2. Spray 5 ml/L cold-pressed neem oil (10,000 ppm) with liquid bio-soap in early morning.\n3. Ensure root drainage to avoid secondary root stress.`;
-      } else if (q.includes('demand') || q.includes('which crop')) {
-        reply = `📈 **High Demand Commodities This Week:**\n1. **Hybrid Tomatoes** (HIGH DEMAND ↑) - Mandi rate rising.\n2. **Guntur Green Chillies** (HIGH DEMAND ↑) - Strong export procurement.\n3. **Nashik Red Onions** (MEDIUM DEMAND →) - Balanced arrivals.`;
-      } else if (q.includes('land') || q.includes('crop for my')) {
-        reply = `🌱 **Crop Suitability Analysis for Mandya:**\nFor red loamy soils with pH 6.5–6.8 and drip availability:\n• **Top Short-Cycle Pick:** High-yield Tomato or Bell Pepper.\n• **High-Margin Alternative:** Turmeric or Ginger intercropped with Bananas.`;
-      } else {
-        reply = `Thank you for your question! In Mandya's current agro-climatic conditions, maintaining balanced organic matter (vermicompost + neem cake) and monitoring microclimate telemetry gives a 22% average yield increase. Feel free to ask about pest diagnosis, mandi trends, or irrigation timing!`;
-      }
-
-      const aiMsg: AIMessage = {
-        id: `ai-${Date.now()}`,
-        sender: 'ai',
-        text: reply,
+      const userMsg: AIMessage = {
+        id: `user-${Date.now()}`,
+        sender: 'user',
+        text,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
 
-      setMessages((prev) => [...prev, aiMsg]);
-      setIsTyping(false);
-    }, 1200);
-  };
+      const historyPayload = messages
+        .filter((m) => !m.id.startsWith('welcome-') && !m.isError)
+        .slice(-10)
+        .map((m) => ({
+          role: m.sender === 'user' ? 'user' : 'assistant',
+          content: m.text,
+        }));
 
-  const handleVoiceToggle = () => {
-    setIsRecording(!isRecording);
-    if (!isRecording) {
-      setTimeout(() => {
-        setIsRecording(false);
-        setInputPrompt('When should I irrigate Zone 1 with rain coming tomorrow?');
-      }, 2000);
+      setMessages((prev) => [...prev, userMsg]);
+      if (!textToSend) setInputPrompt('');
+      setIsTyping(true);
+      setVoiceError('');
+
+      try {
+        const res = await fetch('/api/assistant', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            history: historyPayload,
+          }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.status === 429) {
+          const retryAfter = Number(res.headers.get('Retry-After')) || 30;
+          setCooldown(retryAfter);
+          throw new Error(
+            data.error ||
+              `Gemini free-tier quota cooldown: please wait ${retryAfter}s before sending the next message.`
+          );
+        }
+
+        if (!res.ok) {
+          throw new Error(data.error || 'AI Farm Agronomist request failed.');
+        }
+
+        const reply =
+          data.reply || 'I could not generate a response. Please try again.';
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `ai-${Date.now()}`,
+            sender: 'ai',
+            text: reply,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          },
+        ]);
+      } catch (e: any) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `err-${Date.now()}`,
+            sender: 'ai',
+            text: e?.message || 'AI provider temporarily unavailable.',
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            isError: true,
+          },
+        ]);
+      } finally {
+        setIsTyping(false);
+      }
+    },
+    [inputPrompt, isTyping, cooldown, messages]
+  );
+
+  useEffect(() => {
+    if (didRunQueryParamRef.current || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('q');
+    if (q && q.trim()) {
+      didRunQueryParamRef.current = true;
+      setInputPrompt(q.trim());
     }
-  };
+  }, []);
 
   const handleClearChat = () => {
-    if (confirm('Clear entire AI conversation history?')) {
-      setMessages([
-        {
-          id: 'ai-reset',
-          sender: 'ai',
-          text: 'Conversation history cleared. How may I assist your farming operations today?',
-          timestamp: 'Just now',
-        },
-      ]);
+    setMessages([
+      {
+        id: `welcome-${Date.now()}`,
+        sender: 'ai',
+        text: makeWelcome(),
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      },
+    ]);
+  };
+
+  const toggleVoiceInput = () => {
+    if (typeof window === 'undefined') return;
+    setVoiceError('');
+
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+      return;
     }
+
+    const SpeechRec =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setVoiceError('Voice dictation is not supported in this browser.');
+      return;
+    }
+
+    const rec = new SpeechRec();
+    rec.lang = 'en-IN';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (event: any) => {
+      const transcript = event?.results?.[0]?.[0]?.transcript || '';
+      if (transcript.trim()) {
+        setInputPrompt((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      }
+    };
+    rec.onerror = () => {
+      setListening(false);
+    };
+    rec.onend = () => {
+      setListening(false);
+    };
+    recognitionRef.current = rec;
+    setListening(true);
+    rec.start();
+  };
+
+  const speakReply = (text: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text.replace(/\*\*/g, ''));
+    utter.lang = 'en-IN';
+    window.speechSynthesis.speak(utter);
   };
 
   return (
-    <div className="max-w-3xl mx-auto h-[82vh] flex flex-col bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden animate-in fade-in">
+    <div className="max-w-4xl mx-auto h-[calc(100dvh-10.5rem)] lg:h-[calc(100dvh-6.5rem)] min-h-[520px] flex flex-col bg-gradient-to-br from-emerald-50/60 via-white to-teal-50/40 rounded-3xl border border-emerald-200/80 shadow-xl overflow-hidden">
       {/* Top Header */}
-      <div className="p-4 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-600 to-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-600/20">
-            <Bot className="w-6 h-6" />
+      <div className="p-3.5 sm:p-5 border-b border-emerald-800/20 bg-gradient-to-r from-emerald-900 via-teal-900 to-emerald-950 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <Link
+            href="/farmer"
+            className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors shrink-0"
+            aria-label="Back to Farmer Dashboard"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </Link>
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-400 to-teal-300 p-0.5 shadow-md shrink-0">
+            <div className="w-full h-full bg-slate-900 rounded-2xl flex items-center justify-center text-emerald-400">
+              <Bot className="w-5 h-5" />
+            </div>
           </div>
-          <div>
-            <div className="flex items-center gap-1.5 font-extrabold text-sm text-slate-900">
-              <span>AI Agriculture Agronomist</span>
-              <span className="text-[10px] font-mono bg-emerald-100 text-emerald-800 px-2 py-0.2 rounded-full font-bold">
-                PRECISION AI
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="font-extrabold text-sm sm:text-base tracking-tight truncate">
+                AI Farm Agronomist
+              </h1>
+              <span className="text-[10px] font-mono font-bold bg-emerald-500/25 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-400/30">
+                Smart • Gemini
               </span>
             </div>
-            <div className="text-[11px] text-slate-500">
-              Pest diagnosis • Mandi advisory • Smart irrigation logic
-            </div>
+            <p className="text-[11px] text-emerald-100/85 truncate">
+              Gemini Agronomist • Live MySQL, IoT Telemetry &amp; AGMARKNET Rates
+            </p>
           </div>
         </div>
 
         <button
+          type="button"
           onClick={handleClearChat}
-          className="p-2 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-slate-100 transition-colors"
-          title="Clear Conversation"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors"
+          title="Clear Chat"
         >
-          <Trash2 className="w-4 h-4" />
+          <Trash2 className="w-3.5 h-3.5" />
+          <span>Clear Chat</span>
         </button>
       </div>
 
-      {/* Honest Data Source Notice */}
-      <div className="p-2 px-4 bg-slate-100/60 border-b border-slate-100 text-[11px] text-slate-500 flex items-center gap-1.5">
-        <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-        <span>
-          AI responses utilize trained agricultural agronomy models and simulated local sensor benchmarks.
-        </span>
+      {/* Live Context Strip */}
+      <div className="px-4 py-2 bg-emerald-50/90 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-900 shrink-0">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1 font-semibold">
+            <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+            Location: <strong>{locText}</strong>
+          </span>
+          {liveMoisture !== null && (
+            <span className="inline-flex items-center gap-1 font-mono bg-white px-2 py-0.5 rounded-full border border-emerald-200 text-emerald-800">
+              <Cpu className="w-3 h-3 text-emerald-600" />
+              Soil {liveMoisture.toFixed(1)}%
+            </span>
+          )}
+        </div>
+        <Link href="/farmer/market-prices" className="inline-flex items-center gap-1 font-bold text-emerald-700 hover:underline">
+          <TrendingUp className="w-3 h-3" />
+          Mandi Rates
+        </Link>
       </div>
 
-      {/* Message Stream */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
-        {messages.map((m) => {
-          const isUser = m.sender === 'user';
-
-          return (
-            <div
-              key={m.id}
-              className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
-            >
+      {/* Messages Area */}
+      <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-4">
+        {messages.map((m) => (
+          <div
+            key={m.id}
+            className={`flex items-end gap-2.5 ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+          >
+            {m.sender === 'ai' && (
               <div
-                className={`max-w-xs sm:max-w-lg p-4 rounded-2xl text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
-                  isUser
-                    ? 'bg-emerald-600 text-white rounded-br-xs shadow-md shadow-emerald-600/10'
-                    : 'bg-slate-50 text-slate-800 rounded-bl-xs border border-slate-200/80 shadow-2xs'
+                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${
+                  m.isError
+                    ? 'bg-rose-100 text-rose-700 border border-rose-200'
+                    : 'bg-emerald-600 text-white'
                 }`}
               >
-                {m.text}
+                {m.isError ? <AlertCircle className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
               </div>
-              <span className="text-[10px] text-slate-400 font-mono mt-1 px-1">
-                {m.timestamp}
-              </span>
+            )}
+
+            <div
+              className={`max-w-[85%] sm:max-w-[78%] rounded-2xl px-4 py-3 shadow-xs ${
+                m.sender === 'user'
+                  ? 'bg-emerald-600 text-white rounded-br-sm'
+                  : m.isError
+                  ? 'bg-rose-50 border border-rose-200 text-rose-900 rounded-bl-sm'
+                  : 'bg-white border border-slate-200/90 text-slate-800 rounded-bl-sm'
+              }`}
+            >
+              {m.sender === 'user' ? (
+                <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{m.text}</p>
+              ) : (
+                <FormattedAIText text={m.text} />
+              )}
+
+              <div
+                className={`mt-2 flex items-center justify-between gap-3 text-[10px] font-mono ${
+                  m.sender === 'user' ? 'text-emerald-100' : 'text-slate-400'
+                }`}
+              >
+                <span>{m.timestamp}</span>
+                {m.sender === 'ai' && !m.isError && (
+                  <button
+                    type="button"
+                    onClick={() => speakReply(m.text)}
+                    className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-sans font-semibold"
+                  >
+                    <Volume2 className="w-3 h-3" />
+                    <span>Read aloud</span>
+                  </button>
+                )}
+              </div>
             </div>
-          );
-        })}
+          </div>
+        ))}
 
         {isTyping && (
-          <div className="flex items-center gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200 w-fit text-xs text-slate-500">
-            <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
-            <span>AI Agronomist is analyzing soil telemetry & market data...</span>
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <Loader2 className="w-4 h-4 animate-spin" />
+            </div>
+            <div className="px-4 py-2.5 rounded-2xl bg-white border border-emerald-200 text-xs font-medium text-emerald-800 shadow-xs">
+              Analyzing real farm, IoT &amp; mandi records...
+            </div>
           </div>
         )}
-
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Quick Question Chips */}
-      <div className="p-2.5 px-4 border-t border-slate-100 bg-slate-50/60 flex items-center gap-2 overflow-x-auto text-[11px]">
-        <span className="text-slate-400 font-bold shrink-0">Prompts:</span>
-        {QUICK_PROMPTS.map((prompt) => (
+      {/* Cooldown / Voice Warning */}
+      {(cooldown > 0 || voiceError) && (
+        <div className="px-4 py-2 bg-amber-50 border-t border-amber-200 text-xs font-medium text-amber-800 flex items-center gap-2 shrink-0">
+          <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
+          <span>
+            {voiceError ||
+              `Gemini free-tier quota cooldown: please wait ${cooldown}s before sending the next message.`}
+          </span>
+        </div>
+      )}
+
+      {/* Quick Prompts */}
+      <div className="px-3.5 sm:px-5 py-2.5 bg-slate-50/90 border-t border-slate-200/80 shrink-0">
+        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+          <Sparkles className="w-3 h-3 text-emerald-600" />
+          <span>Quick Questions</span>
+        </div>
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          {QUICK_PROMPTS.map((q) => (
+            <button
+              key={q}
+              type="button"
+              disabled={isTyping || cooldown > 0}
+              onClick={() => handleSendMessage(q)}
+              className="whitespace-nowrap px-3 py-1.5 rounded-full bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 text-xs font-semibold text-slate-700 hover:text-emerald-900 transition-all shrink-0 disabled:opacity-50"
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Input Bar */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleSendMessage();
+        }}
+        className="p-3 sm:p-4 bg-white border-t border-slate-200 shrink-0 space-y-1.5"
+      >
+        <div className="flex items-center gap-2">
           <button
-            key={prompt}
-            onClick={() => handleSendMessage(prompt)}
-            className="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 hover:border-emerald-500 hover:text-emerald-800 transition-colors shrink-0 shadow-2xs font-medium"
+            type="button"
+            onClick={toggleVoiceInput}
+            disabled={isTyping}
+            title="Voice input"
+            className={`p-2.5 rounded-xl border transition-all shrink-0 ${
+              listening
+                ? 'bg-rose-500 text-white border-rose-500 animate-pulse'
+                : 'bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border-slate-200'
+            }`}
           >
-            {prompt}
+            {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
           </button>
-        ))}
-      </div>
 
-      {/* Input Box */}
-      <div className="p-3 border-t border-slate-200 bg-white flex items-center gap-2">
-        <button
-          type="button"
-          onClick={handleVoiceToggle}
-          className={`p-2.5 rounded-2xl transition-colors ${
-            isRecording
-              ? 'bg-rose-600 text-white animate-pulse'
-              : 'text-slate-500 hover:text-emerald-700 hover:bg-slate-100'
-          }`}
-          title={isRecording ? 'Listening...' : 'Voice Input'}
-        >
-          <Mic className="w-5 h-5" />
-        </button>
+          <input
+            type="text"
+            value={inputPrompt}
+            onChange={(e) => setInputPrompt(e.target.value)}
+            placeholder={
+              listening
+                ? 'Listening... speak in English'
+                : 'Ask about crops, mandi prices, IoT soil moisture, pests...'
+            }
+            disabled={isTyping}
+            className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-600 focus:bg-white transition-colors"
+          />
 
-        <input
-          type="text"
-          value={inputPrompt}
-          onChange={(e) => setInputPrompt(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') handleSendMessage();
-          }}
-          placeholder="Ask agronomy questions, pest control, mandi rates, or irrigation..."
-          className="flex-1 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-600"
-        />
+          <button
+            type="submit"
+            disabled={!inputPrompt.trim() || isTyping || cooldown > 0}
+            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition-all disabled:opacity-50 shrink-0"
+          >
+            <Send className="w-4 h-4" />
+            <span className="hidden sm:inline">Ask AI</span>
+          </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => handleSendMessage()}
-          className="p-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 transition-colors"
-          title="Ask AI"
-        >
-          <Send className="w-4 h-4" />
-        </button>
-      </div>
+        <div className="flex items-center justify-between text-[10px] text-slate-400 px-1">
+          <span className="inline-flex items-center gap-1 truncate">
+            <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+            <span className="truncate">
+              Powered by Google Gemini • Grounded in your database, IoT sensors &amp; AGMARKNET reports.
+            </span>
+          </span>
+        </div>
+      </form>
     </div>
   );
 }

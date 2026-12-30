@@ -1,29 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
-import {
-  Thermometer,
-  Droplets,
-  CloudRain,
-  FlaskConical,
-  Gauge,
-  Wifi,
-  Radio,
-  Clock,
-  Sparkles,
-  AlertTriangle,
-  CheckCircle2,
-  Cpu,
-  RefreshCw,
-  Send,
-  Layers,
-} from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { RefreshCw } from 'lucide-react';
 import SensorCard from '@/components/iot/SensorCard';
 import IoTDashboardSummary from '@/components/iot/IoTDashboardSummary';
 import IoTTelemetryCharts from '@/components/iot/IoTTelemetryCharts';
 
 export default function SensorsPage() {
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>('esp32-agri-01');
   const [liveData, setLiveData] = useState<any>(null);
   const [historyData, setHistoryData] = useState<any[]>([]);
   const [currentRange, setCurrentRange] = useState<'1h' | '24h' | '7d' | '30d'>('24h');
@@ -31,75 +15,111 @@ export default function SensorsPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
 
-  const fetchLiveData = useCallback(async () => {
-    try {
-      const res = await fetch('/api/iot/live');
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success) setLiveData(json);
-      }
-    } catch (err) {
-      console.error('Failed to fetch live telemetry:', err);
-    }
-  }, []);
+  const liveInFlightRef = useRef(false);
+  const historyInFlightRef = useRef(false);
+  const lastSeenRecordIdRef = useRef<number | null>(null);
 
-  const fetchHistoryData = useCallback(async (range: '1h' | '24h' | '7d' | '30d') => {
+  const fetchHistoryData = useCallback(async (range: '1h' | '24h' | '7d' | '30d', deviceId: string) => {
+    if (historyInFlightRef.current) return;
+    historyInFlightRef.current = true;
     try {
-      const res = await fetch(`/api/iot/history?range=${range}`);
+      const res = await fetch(
+        `/api/iot/history?deviceId=${encodeURIComponent(deviceId)}&range=${range}`,
+        { cache: 'no-store' }
+      );
       if (res.ok) {
         const json = await res.json();
-        if (json.success && json.data) setHistoryData(json.data);
+        if (json.success && Array.isArray(json.data)) setHistoryData(json.data);
       }
     } catch (err) {
       console.error('Failed to fetch history telemetry:', err);
+    } finally {
+      historyInFlightRef.current = false;
     }
   }, []);
 
+  const fetchLiveData = useCallback(async () => {
+    if (liveInFlightRef.current) return;
+    liveInFlightRef.current = true;
+    try {
+      const res = await fetch(
+        `/api/iot/live?deviceId=${encodeURIComponent(selectedDeviceId)}`,
+        { cache: 'no-store' }
+      );
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success) {
+          setLiveData(json);
+          if (json.recordId != null && json.recordId !== lastSeenRecordIdRef.current) {
+            lastSeenRecordIdRef.current = json.recordId;
+            fetchHistoryData(currentRange, selectedDeviceId);
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch live telemetry:', err);
+    } finally {
+      liveInFlightRef.current = false;
+    }
+  }, [selectedDeviceId, currentRange, fetchHistoryData]);
+
   const refreshAll = async () => {
     setIsRefreshing(true);
-    await Promise.all([fetchLiveData(), fetchHistoryData(currentRange)]);
+    await Promise.all([fetchLiveData(), fetchHistoryData(currentRange, selectedDeviceId)]);
     setIsRefreshing(false);
   };
 
   useEffect(() => {
     setIsLoading(true);
-    Promise.all([fetchLiveData(), fetchHistoryData(currentRange)]).finally(() => {
+    Promise.all([fetchLiveData(), fetchHistoryData(currentRange, selectedDeviceId)]).finally(() => {
       setIsLoading(false);
     });
-  }, [fetchLiveData, fetchHistoryData, currentRange]);
+  }, [fetchLiveData, fetchHistoryData, currentRange, selectedDeviceId]);
 
   useEffect(() => {
     if (!autoRefresh) return;
-    const interval = setInterval(fetchLiveData, 3000);
+    const interval = setInterval(fetchLiveData, 4000);
     return () => clearInterval(interval);
   }, [autoRefresh, fetchLiveData]);
 
   const sensors = liveData?.sensors;
-  const phStatus = sensors?.phSensor?.status || 'neutral';
-  const phBadgeVariant = phStatus === 'neutral' ? 'optimal' : 'warning';
-  const moistCondition = sensors?.soilMoisture?.condition || 'Optimal';
-  const moistBadgeVariant =
-    moistCondition === 'Optimal' ? 'optimal' : moistCondition === 'Low' || moistCondition === 'High' ? 'warning' : 'critical';
 
   return (
     <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-300">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-mono font-bold">
-              MULTI-SPECTRAL HARDWARE SENSOR BUS
+              ESP32 WIFI_HTTP HARDWARE TELEMETRY
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
             Real-Time Agricultural Sensor Telemetry
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Precision monitoring for DHT22, Temperature Probe, Rain Detector, Soil pH, and Soil Moisture sensors.
+            Precision monitoring for DHT22 (GPIO21), DS18B20 Probe (GPIO4), FC-37 Rain (GPIO35), Soil Moisture (GPIO34), and Soil pH (GPIO32).
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
+          {Array.isArray(liveData?.availableDevices) && liveData.availableDevices.length > 0 && (
+            <select
+              value={selectedDeviceId}
+              onChange={(e) => {
+                lastSeenRecordIdRef.current = null;
+                setSelectedDeviceId(e.target.value);
+              }}
+              aria-label="Select Hardware Device"
+              className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-bold shadow-2xs"
+            >
+              {liveData.availableDevices.map((d: any) => (
+                <option key={d.deviceId} value={d.deviceId}>
+                  {d.deviceId}
+                </option>
+              ))}
+            </select>
+          )}
+
           <button
             onClick={() => setAutoRefresh(!autoRefresh)}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
@@ -109,7 +129,7 @@ export default function SensorsPage() {
             }`}
           >
             <span className={`w-2 h-2 rounded-full ${autoRefresh ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'}`} />
-            <span>{autoRefresh ? 'Live Polling (3s)' : 'Polling Paused'}</span>
+            <span>{autoRefresh ? 'Live Polling (4s)' : 'Polling Paused'}</span>
           </button>
 
           <button
@@ -123,110 +143,116 @@ export default function SensorsPage() {
         </div>
       </div>
 
-      {/* Summary Banner */}
       <IoTDashboardSummary
         connectionStatus={liveData?.connectionStatus || 'OFFLINE'}
         isLiveHardware={Boolean(liveData?.isLiveHardware)}
-        dataSource={liveData?.dataSource || 'Hardware Telemetry Bus'}
+        dataSource={liveData?.dataSource || 'Awaiting Hardware Telemetry'}
         connectionMode={liveData?.connectionMode}
-        lastUpdated={liveData?.lastUpdatedRelative || 'Just now'}
+        deviceId={liveData?.deviceId}
+        deviceName={liveData?.deviceName}
+        firmwareVersion={liveData?.firmwareVersion}
+        uptimeMs={liveData?.uptimeMs}
+        signalRssi={liveData?.signalRssi}
+        batteryPct={liveData?.batteryPct}
+        lastUpdated={liveData?.lastUpdatedRelative || 'Never'}
+        lastReceivedIso={liveData?.lastUpdated || null}
         connectedSensorsCount={liveData?.connectedSensorsCount ?? 0}
         totalSensorsCount={liveData?.totalSensorsCount ?? 6}
-        temperatureC={sensors?.temperature?.isLive ? sensors?.temperature?.value : null}
-        humidityPct={sensors?.humidity?.isLive ? sensors?.humidity?.value : null}
-        soilMoisturePct={sensors?.soilMoisture?.isLive ? sensors?.soilMoisture?.value : null}
-        soilCondition={sensors?.soilMoisture?.isLive ? sensors?.soilMoisture?.condition : null}
-        soilPh={sensors?.phSoil?.isLive ? sensors?.phSoil?.value : null}
-        isRainDetected={Boolean(sensors?.rainDetection?.isLive && sensors?.rainDetection?.isRainDetected)}
+        temperatureC={sensors?.temperature?.value ?? null}
+        humidityPct={sensors?.humidity?.value ?? null}
+        soilMoisturePct={sensors?.soilMoisture?.value ?? null}
+        soilCondition={sensors?.soilMoisture?.condition ?? null}
+        soilPh={sensors?.phSoil?.value ?? null}
+        phStatus={sensors?.phSoil?.phStatus ?? null}
+        rainRawValue={sensors?.rainDetection?.rawValue ?? null}
         onRefresh={refreshAll}
         isRefreshing={isRefreshing}
       />
 
-      {/* 6 Dedicated Sensor Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3 sm:gap-4">
-        {/* SENSOR 1: Temperature — DHT22 */}
         <SensorCard
           sensorType="temperature"
-          title="Temperature"
-          subtitle="DHT22 Ambient"
-          primaryValue={sensors?.temperature?.isLive ? sensors?.temperature?.value : null}
+          title="Air Temperature"
+          subtitle="DHT22 (GPIO21)"
+          primaryValue={sensors?.temperature?.value ?? null}
           primaryUnit="°C"
-          lastKnownValue={sensors?.temperature?.lastKnown}
-          sensorStatus={sensors?.temperature?.status || 'OFFLINE'}
-          lastUpdated={sensors?.temperature?.lastTimestampRelative || liveData?.lastUpdatedRelative}
-          calibrationNotes="Dual Temp & Humidity IC"
+          lastKnownValue={sensors?.temperature?.lastKnown ?? null}
+          sensorStatus={sensors?.temperature?.status || 'NO DATA'}
+          lastUpdated={sensors?.temperature?.lastTimestampRelative || liveData?.lastUpdatedRelative || 'Never'}
+          calibrationNotes="dht22_temp_c"
         />
 
-        {/* SENSOR 2: Humidity — DHT22 */}
         <SensorCard
           sensorType="humidity"
           title="Humidity"
-          subtitle="DHT22 Relative"
-          primaryValue={sensors?.humidity?.isLive ? sensors?.humidity?.value : null}
+          subtitle="DHT22 (GPIO21)"
+          primaryValue={sensors?.humidity?.value ?? null}
           primaryUnit="%"
-          lastKnownValue={sensors?.humidity?.lastKnown}
-          sensorStatus={sensors?.humidity?.status || 'OFFLINE'}
-          lastUpdated={sensors?.humidity?.lastTimestampRelative || liveData?.lastUpdatedRelative}
-          calibrationNotes="Relative Humidity 0-100%"
+          lastKnownValue={sensors?.humidity?.lastKnown ?? null}
+          sensorStatus={sensors?.humidity?.status || 'NO DATA'}
+          lastUpdated={sensors?.humidity?.lastTimestampRelative || liveData?.lastUpdatedRelative || 'Never'}
+          calibrationNotes="dht22_humidity_pct"
         />
 
-        {/* SENSOR 3: Temperature in the Soil — DS18B20 */}
         <SensorCard
           sensorType="temperatureSoil"
-          title="Temperature in the Soil"
-          subtitle="DS18B20 1-Wire"
-          primaryValue={sensors?.temperatureSoil?.isLive ? sensors?.temperatureSoil?.value : null}
+          title="Probe Temperature"
+          subtitle="DS18B20 (GPIO4)"
+          primaryValue={sensors?.temperatureSoil?.value ?? null}
           primaryUnit="°C"
-          lastKnownValue={sensors?.temperatureSoil?.lastKnown}
-          sensorStatus={sensors?.temperatureSoil?.status || 'OFFLINE'}
-          lastUpdated={sensors?.temperatureSoil?.lastTimestampRelative || liveData?.lastUpdatedRelative}
-          calibrationNotes="Sub-surface root probe"
+          lastKnownValue={sensors?.temperatureSoil?.lastKnown ?? null}
+          sensorStatus={sensors?.temperatureSoil?.status || 'UNAVAILABLE'}
+          lastUpdated={sensors?.temperatureSoil?.lastTimestampRelative || liveData?.lastUpdatedRelative || 'Never'}
+          calibrationNotes="probe_temp_c"
         />
 
-        {/* SENSOR 4: Rain Detection */}
         <SensorCard
           sensorType="rain"
           title="Rain Detection"
-          subtitle="Precipitation Sensor"
-          primaryValue={sensors?.rainDetection?.isLive ? (sensors?.rainDetection?.isRainDetected ? 'RAIN DETECTED' : 'CLEAR / DRY') : null}
-          lastKnownValue={sensors?.rainDetection?.lastKnown}
-          sensorStatus={sensors?.rainDetection?.status || 'OFFLINE'}
-          rawAdc={sensors?.rainDetection?.isLive ? sensors?.rainDetection?.rawAdc : null}
-          lastUpdated={sensors?.rainDetection?.lastTimestampRelative || liveData?.lastUpdatedRelative}
-          calibrationNotes="Comparator ADC < 500 = Wet"
+          subtitle="FC-37 (GPIO35)"
+          primaryValue={
+            sensors?.rainDetection?.rawValue != null
+              ? sensors.rainDetection.rawValue === 1
+                ? 'Rain Detected'
+                : 'No Rain'
+              : null
+          }
+          lastKnownValue={sensors?.rainDetection?.lastKnown ?? null}
+          sensorStatus={sensors?.rainDetection?.status || 'NO DATA'}
+          rawAdc={sensors?.rainDetection?.rawAdc ?? null}
+          lastUpdated={sensors?.rainDetection?.lastTimestampRelative || liveData?.lastUpdatedRelative || 'Never'}
+          calibrationNotes={`rain_detected=${sensors?.rainDetection?.rawValue ?? 'null'}`}
         />
 
-        {/* SENSOR 5: Soil Moisture */}
         <SensorCard
           sensorType="soilMoisture"
           title="Soil Moisture"
-          subtitle="Capacitive VWC"
-          primaryValue={sensors?.soilMoisture?.isLive ? sensors?.soilMoisture?.value : null}
+          subtitle="Soil Sensor (GPIO34)"
+          primaryValue={sensors?.soilMoisture?.value ?? null}
           primaryUnit="%"
-          lastKnownValue={sensors?.soilMoisture?.lastKnown}
-          condition={sensors?.soilMoisture?.isLive ? sensors?.soilMoisture?.condition : null}
-          sensorStatus={sensors?.soilMoisture?.status || 'OFFLINE'}
-          rawAdc={sensors?.soilMoisture?.isLive ? sensors?.soilMoisture?.rawAdc : null}
-          lastUpdated={sensors?.soilMoisture?.lastTimestampRelative || liveData?.lastUpdatedRelative}
-          calibrationNotes="Target root zone: 45–70%"
+          lastKnownValue={sensors?.soilMoisture?.lastKnown ?? null}
+          condition={sensors?.soilMoisture?.condition ?? null}
+          sensorStatus={sensors?.soilMoisture?.status || 'NO DATA'}
+          rawAdc={sensors?.soilMoisture?.rawAdc ?? null}
+          lastUpdated={sensors?.soilMoisture?.lastTimestampRelative || liveData?.lastUpdatedRelative || 'Never'}
+          calibrationNotes="soil_moisture_pct"
         />
 
-        {/* SENSOR 6: pH of the Soil */}
         <SensorCard
           sensorType="ph"
-          title="pH of the Soil"
-          subtitle="Chemical Potential"
-          primaryValue={sensors?.phSoil?.isLive ? sensors?.phSoil?.value : null}
+          title="Soil pH"
+          subtitle="pH Probe (GPIO32)"
+          primaryValue={sensors?.phSoil?.value ?? null}
           primaryUnit="pH"
-          lastKnownValue={sensors?.phSoil?.lastKnown}
-          sensorStatus={sensors?.phSoil?.status || 'NOT_CONNECTED'}
-          rawAdc={sensors?.phSoil?.isLive ? sensors?.phSoil?.rawAdc : null}
-          lastUpdated={sensors?.phSoil?.lastTimestampRelative || liveData?.lastUpdatedRelative}
-          calibrationNotes="Electrochemical probe uninstalled"
+          lastKnownValue={sensors?.phSoil?.lastKnown ?? null}
+          condition={sensors?.phSoil?.phStatus ?? null}
+          sensorStatus={sensors?.phSoil?.status || 'UNAVAILABLE'}
+          rawAdc={sensors?.phSoil?.rawAdc ?? null}
+          lastUpdated={sensors?.phSoil?.lastTimestampRelative || liveData?.lastUpdatedRelative || 'Never'}
+          calibrationNotes={sensors?.phSoil?.notes || 'ph_value / ph_status'}
         />
       </div>
 
-      {/* Historical Time-Series Graphs */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-black text-slate-900 tracking-tight">

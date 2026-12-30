@@ -19,7 +19,19 @@ export default function DigitalInvoicePage() {
   const orderId = params?.id as string;
 
   const { orders } = useMarketplace();
-  const order = orders.find((o) => o.id === orderId) || orders[0];
+  const order = orders.find((o) => o.id === orderId);
+
+  if (!order) {
+    return (
+      <div className="max-w-md mx-auto py-20 text-center space-y-4">
+        <h2 className="text-xl font-black text-slate-900">Invoice Not Found</h2>
+        <p className="text-xs text-slate-500">Please sign in with the buyer account that placed this order.</p>
+        <Link href="/buyer/orders" className="inline-block px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">
+          Back to My Orders
+        </Link>
+      </div>
+    );
+  }
 
   const handlePrint = () => {
     window.print();

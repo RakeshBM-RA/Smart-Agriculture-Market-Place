@@ -1,0 +1,163 @@
+{
+  "contractName": "AgriSmartTransactionLedger",
+  "network": "Polygon Amoy Testnet",
+  "chainId": 80002,
+  "defaultContractAddress": "0x7894De26A74B8c9Eb1749Ce452e82481075dC2e1",
+  "blockExplorerUrl": "https://amoy.polygonscan.com/tx/",
+  "abi": [
+    {
+      "inputs": [],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        { "indexed": true, "internalType": "string", "name": "transactionReference", "type": "string" },
+        { "indexed": true, "internalType": "bytes32", "name": "recordHash", "type": "bytes32" },
+        { "indexed": false, "internalType": "uint256", "name": "amount", "type": "uint256" },
+        { "indexed": false, "internalType": "string", "name": "status", "type": "string" },
+        { "indexed": false, "internalType": "uint256", "name": "timestamp", "type": "uint256" },
+        { "indexed": true, "internalType": "address", "name": "recorder", "type": "address" }
+      ],
+      "name": "TransactionRecorded",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        { "indexed": true, "internalType": "string", "name": "transactionReference", "type": "string" },
+        { "indexed": false, "internalType": "string", "name": "previousStatus", "type": "string" },
+        { "indexed": false, "internalType": "string", "name": "newStatus", "type": "string" },
+        { "indexed": false, "internalType": "bytes32", "name": "newRecordHash", "type": "bytes32" },
+        { "indexed": false, "internalType": "uint256", "name": "timestamp", "type": "uint256" },
+        { "indexed": true, "internalType": "address", "name": "updatedBy", "type": "address" }
+      ],
+      "name": "TransactionStatusUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        { "indexed": true, "internalType": "address", "name": "recorder", "type": "address" },
+        { "indexed": false, "internalType": "bool", "name": "isAuthorized", "type": "bool" }
+      ],
+      "name": "RecorderAuthorizationChanged",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        { "indexed": true, "internalType": "address", "name": "previousOwner", "type": "address" },
+        { "indexed": true, "internalType": "address", "name": "newOwner", "type": "address" }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "inputs": [{ "internalType": "address", "name": "", "type": "address" }],
+      "name": "authorizedRecorders",
+      "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        { "internalType": "string", "name": "transactionReference", "type": "string" },
+        { "internalType": "bytes32", "name": "orderReferenceHash", "type": "bytes32" },
+        { "internalType": "bytes32", "name": "paymentReferenceHash", "type": "bytes32" },
+        { "internalType": "string", "name": "buyerReference", "type": "string" },
+        { "internalType": "string", "name": "farmerReference", "type": "string" },
+        { "internalType": "uint256", "name": "amount", "type": "uint256" },
+        { "internalType": "string", "name": "currency", "type": "string" },
+        { "internalType": "string", "name": "paymentMethodCategory", "type": "string" },
+        { "internalType": "string", "name": "status", "type": "string" },
+        { "internalType": "bytes32", "name": "recordHash", "type": "bytes32" }
+      ],
+      "name": "recordTransaction",
+      "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        { "internalType": "string", "name": "transactionReference", "type": "string" },
+        { "internalType": "string", "name": "newStatus", "type": "string" },
+        { "internalType": "bytes32", "name": "newRecordHash", "type": "bytes32" }
+      ],
+      "name": "updateTransactionStatus",
+      "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [{ "internalType": "string", "name": "transactionReference", "type": "string" }],
+      "name": "getTransaction",
+      "outputs": [
+        {
+          "components": [
+            { "internalType": "string", "name": "transactionReference", "type": "string" },
+            { "internalType": "bytes32", "name": "orderReferenceHash", "type": "bytes32" },
+            { "internalType": "bytes32", "name": "paymentReferenceHash", "type": "bytes32" },
+            { "internalType": "string", "name": "buyerReference", "type": "string" },
+            { "internalType": "string", "name": "farmerReference", "type": "string" },
+            { "internalType": "uint256", "name": "amount", "type": "uint256" },
+            { "internalType": "string", "name": "currency", "type": "string" },
+            { "internalType": "string", "name": "paymentMethodCategory", "type": "string" },
+            { "internalType": "uint256", "name": "timestamp", "type": "uint256" },
+            { "internalType": "string", "name": "status", "type": "string" },
+            { "internalType": "bytes32", "name": "recordHash", "type": "bytes32" },
+            { "internalType": "bool", "name": "isRecorded", "type": "bool" }
+          ],
+          "internalType": "struct AgriSmartTransactionLedger.TransactionRecord",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        { "internalType": "string", "name": "transactionReference", "type": "string" },
+        { "internalType": "bytes32", "name": "candidateRecordHash", "type": "bytes32" }
+      ],
+      "name": "verifyTransaction",
+      "outputs": [
+        { "internalType": "bool", "name": "isValid", "type": "bool" },
+        { "internalType": "string", "name": "status", "type": "string" },
+        { "internalType": "uint256", "name": "timestamp", "type": "uint256" }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [{ "internalType": "string", "name": "transactionReference", "type": "string" }],
+      "name": "transactionExists",
+      "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getTotalTransactionsCount",
+      "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [{ "internalType": "uint256", "name": "index", "type": "uint256" }],
+      "name": "getTransactionReferenceByIndex",
+      "outputs": [{ "internalType": "string", "name": "", "type": "string" }],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ]
+}

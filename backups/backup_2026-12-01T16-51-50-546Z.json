@@ -1,0 +1,1213 @@
+{
+  "backedUpAt": "2026-12-01T16:51:50.476Z",
+  "database": "smart_agriculture",
+  "tables": {
+    "addresses": [
+      {
+        "id": 1,
+        "user_id": 2,
+        "address_line": "12 MG Road, Near Metro",
+        "city": "Bangalore",
+        "state": "Karnataka",
+        "pincode": "560001",
+        "created_at": "2026-09-25T17:38:58.000Z"
+      }
+    ],
+    "blockchain_transactions": [
+      {
+        "id": 2,
+        "order_id": 4,
+        "payment_id": 3,
+        "transaction_reference": "TXN-SAM-2026-4-6288",
+        "transaction_hash": "0xccdee66fcabd29983170233b510247321ccdef2d3acdb7175910cbff35e79996",
+        "record_hash": "0xfe2e5201f719fd14a36342c40896af57acbbdba3fd99a8e75b5f314d6a11d213",
+        "blockchain_network": "Polygon Amoy Testnet",
+        "contract_address": "0x7894De26A74B8c9Eb1749Ce452e82481075dC2e1",
+        "block_number": 12853342,
+        "confirmation_status": "PAID",
+        "recorded_at": "2026-11-29T11:55:34.000Z",
+        "created_at": "2026-11-29T17:25:34.000Z",
+        "metadata": {
+          "status": "PAID",
+          "currency": "INR",
+          "amountInPaise": "78400",
+          "buyerReference": "BUYER-REF-9",
+          "farmerReference": "FARMER-REF-1",
+          "gatewayPaymentId": "pay_sam_1795973131367",
+          "orderReferenceHash": "0xe8c84ab322c24b39478927a9692348f8ef76bfd4b336dc28bff2784cf2074b18",
+          "paymentReferenceHash": "0x787ac9bef4c2f1120241745d28bcbbab0f9b6440d039afa55ea35696a33ba412",
+          "paymentMethodCategory": "UPI"
+        }
+      },
+      {
+        "id": 3,
+        "order_id": 5,
+        "payment_id": 4,
+        "transaction_reference": "TXN-SAM-2026-5-6046",
+        "transaction_hash": "0x53b2412c2ac902eef6a746adc630b240180b91c64fd568d1582b614a9863ccca",
+        "record_hash": "0x506e5a48171fd400bd7d33aa8061e76df259b0ae040857fb4ab26d119714d731",
+        "blockchain_network": "Polygon Amoy Testnet",
+        "contract_address": "0x7894De26A74B8c9Eb1749Ce452e82481075dC2e1",
+        "block_number": 12848664,
+        "confirmation_status": "PAID",
+        "recorded_at": "2026-11-29T12:02:16.000Z",
+        "created_at": "2026-11-29T17:32:16.000Z",
+        "metadata": {
+          "status": "PAID",
+          "currency": "INR",
+          "amountInPaise": "38800",
+          "buyerReference": "BUYER-REF-9",
+          "farmerReference": "FARMER-REF-1",
+          "gatewayPaymentId": "pay_sam_1795973536553",
+          "orderReferenceHash": "0x2d40491f9effea60f3bde80199716ccc24636ad5e05c0d8adf1faf86a2ffd7bf",
+          "paymentReferenceHash": "0x1bf1883ec3141c64797d31ad9629178af69238e7b82502b608156940bbb34399",
+          "paymentMethodCategory": "NET_BANKING"
+        }
+      },
+      {
+        "id": 4,
+        "order_id": 6,
+        "payment_id": 5,
+        "transaction_reference": "TXN-SAM-2026-6-7575",
+        "transaction_hash": "0xed9f98ba8e5c5c41f1d3c42388932fcf3879731d998a5089f67f0ab1999b62f5",
+        "record_hash": "0xfc0e038c06c0600ba61ffc48a879efe98f062bcc4a4f5f96b308e7c7af4a0bde",
+        "blockchain_network": "Polygon Amoy Testnet",
+        "contract_address": "0x7894De26A74B8c9Eb1749Ce452e82481075dC2e1",
+        "block_number": 12852918,
+        "confirmation_status": "PAID",
+        "recorded_at": "2026-11-29T12:09:33.000Z",
+        "created_at": "2026-11-29T17:39:33.000Z",
+        "metadata": {
+          "status": "PAID",
+          "currency": "INR",
+          "amountInPaise": "10800",
+          "buyerReference": "BUYER-REF-9",
+          "farmerReference": "FARMER-REF-1",
+          "gatewayPaymentId": "pay_sam_1795973973282",
+          "orderReferenceHash": "0x83a74bcad6dff828af27e7b6141a1ca1edbe10d927b8fd7a82070f74abba177b",
+          "paymentReferenceHash": "0x7602ada85c8c1c00e6460b48ac4f9e36df4faa42440bf2f513f5b0515e125ea1",
+          "paymentMethodCategory": "UPI"
+        }
+      },
+      {
+        "id": 6,
+        "order_id": 8,
+        "payment_id": 7,
+        "transaction_reference": "TXN-COD-SAM-8-3515",
+        "transaction_hash": "0x8f126908fa9ee5820d7e08f5667694b9f2d84dba7a5d4a2007afb50698c9f826",
+        "record_hash": "0x413571cf9803df5011aea6ab6801eb3d89692f21b5143971cee895ff53425e6c",
+        "blockchain_network": "Polygon Amoy Testnet",
+        "contract_address": "0x7894De26A74B8c9Eb1749Ce452e82481075dC2e1",
+        "block_number": 12852740,
+        "confirmation_status": "PENDING_COD",
+        "recorded_at": "2026-11-30T04:53:25.000Z",
+        "created_at": "2026-11-30T10:23:25.000Z",
+        "metadata": {
+          "status": "PENDING_COD",
+          "currency": "INR",
+          "amountInPaise": "60000",
+          "buyerReference": "BUYER-REF-9",
+          "farmerReference": "FARMER-REF-1",
+          "gatewayPaymentId": "COD_AWAITING_COLLECTION",
+          "orderReferenceHash": "0xc5574398c849f2a798012afcf47d40f969dd3bb12610f84b24d8293044a1ef13",
+          "paymentReferenceHash": "0xba2c15d4bb1b13d4070af7b4c4ef070d1760c4f67a56387370fdbe10b34490bd",
+          "paymentMethodCategory": "COD"
+        }
+      }
+    ],
+    "cart": [
+      {
+        "id": 3,
+        "user_id": 3,
+        "product_id": 4,
+        "quantity": "3.00",
+        "created_at": "2026-10-07T08:29:49.000Z"
+      },
+      {
+        "id": 4,
+        "user_id": 5,
+        "product_id": 4,
+        "quantity": "26.00",
+        "created_at": "2026-10-12T08:14:45.000Z"
+      }
+    ],
+    "farmer_payment_accounts": [
+      {
+        "id": 1,
+        "farmer_id": 1,
+        "account_holder_name": "Ramesh Patel",
+        "bank_name": "State Bank of India",
+        "account_number_masked": "••••••••9041",
+        "account_number_encrypted": null,
+        "ifsc_code": "SBIN0040182",
+        "branch_name": "Mandya Main Branch",
+        "account_type": "Savings",
+        "upi_id": "ramesh.patel@oksbi",
+        "qr_code_url": "/uploads/farmer-qrs/test_qr_farmer_1_1795976190032.png",
+        "is_primary": 1,
+        "verification_status": "VERIFIED",
+        "created_at": "2026-11-29T18:09:09.000Z",
+        "updated_at": "2026-11-29T18:16:30.000Z"
+      }
+    ],
+    "farmer_settlements": [],
+    "harvest_reminders": [
+      {
+        "id": 1,
+        "user_id": 1,
+        "crop_name": "Hybrid Red Tomatoes",
+        "crop_variety": "Arka Rakshak",
+        "field_name": "Field Block A - West Terraces",
+        "planting_date": "2026-06-14T18:30:00.000Z",
+        "expected_harvest_date": "2026-09-21T18:30:00.000Z",
+        "reminder_date": "2026-09-19T18:30:00.000Z",
+        "schedule_type": "2_DAYS_BEFORE",
+        "status": "SCHEDULED",
+        "notes": "Inspect fruit firmness, prepare sanitised picking crates, and book local transit truck.",
+        "created_at": "2026-11-25T19:04:24.000Z"
+      }
+    ],
+    "order_items": [
+      {
+        "id": 1,
+        "order_id": 2,
+        "product_id": 4,
+        "quantity": "25.00",
+        "price": "38.00"
+      },
+      {
+        "id": 2,
+        "order_id": 3,
+        "product_id": 4,
+        "quantity": "25.00",
+        "price": "38.00"
+      },
+      {
+        "id": 3,
+        "order_id": 4,
+        "product_id": 5,
+        "quantity": "28.00",
+        "price": "28.00"
+      },
+      {
+        "id": 4,
+        "order_id": 5,
+        "product_id": 5,
+        "quantity": "11.00",
+        "price": "28.00"
+      },
+      {
+        "id": 5,
+        "order_id": 6,
+        "product_id": 5,
+        "quantity": "1.00",
+        "price": "28.00"
+      },
+      {
+        "id": 6,
+        "order_id": 8,
+        "product_id": 5,
+        "quantity": "4.00",
+        "price": "28.00"
+      },
+      {
+        "id": 7,
+        "order_id": 8,
+        "product_id": 6,
+        "quantity": "17.00",
+        "price": "24.00"
+      }
+    ],
+    "orders": [
+      {
+        "id": 2,
+        "user_id": 2,
+        "address_id": 1,
+        "total_amount": "990.00",
+        "status": "pending",
+        "created_at": "2026-09-25T17:46:15.000Z",
+        "metadata": {
+          "tax": 0,
+          "discount": 0,
+          "subtotal": 950,
+          "buyerName": "Test Buyer",
+          "buyerPhone": "1234567890",
+          "deliveryFee": 40,
+          "orderNumber": "SAM-2026-6409",
+          "orderStatus": "ORDER_PLACED",
+          "totalAmount": 990,
+          "invoiceNumber": "INV-2026-44245",
+          "paymentMethod": "COD",
+          "trackingSteps": [
+            {
+              "title": "Order Placed",
+              "isCurrent": true,
+              "timestamp": "Just now",
+              "description": "Payment verified and logged on digital farm ledger",
+              "isCompleted": true
+            },
+            {
+              "title": "Order Confirmed",
+              "isCurrent": false,
+              "timestamp": "Pending",
+              "description": "Farmer acknowledged product preparation",
+              "isCompleted": false
+            },
+            {
+              "title": "Packed at Farm",
+              "isCurrent": false,
+              "timestamp": "Pending",
+              "description": "Quality graded and packaged in breathable crates",
+              "isCompleted": false
+            },
+            {
+              "title": "Picked Up by Courier",
+              "isCurrent": false,
+              "timestamp": "Pending",
+              "description": "En-route to consolidation center",
+              "isCompleted": false
+            },
+            {
+              "title": "Shipped",
+              "isCurrent": false,
+              "timestamp": "Pending",
+              "description": "In transit to your district",
+              "isCompleted": false
+            },
+            {
+              "title": "Out for Delivery",
+              "isCurrent": false,
+              "timestamp": "Pending",
+              "description": "Local delivery partner is bringing your fresh harvest",
+              "isCompleted": false
+            },
+            {
+              "title": "Delivered",
+              "isCurrent": false,
+              "timestamp": "Pending",
+              "description": "Delivered to your doorstep with digital invoice",
+              "isCompleted": false
+            }
+          ],
+          "courierPartner": "AgroLogistics Direct",
+          "deliveryMethod": {
+            "id": "standard",
+            "fee": 40,
+            "title": "Standard AgriExpress Delivery",
+            "description": "Delivered in smart temperature-controlled containers",
+            "estimateDays": "2-3 Business Days"
+          },
+          "deliveryAddress": {
+            "phone": "1234567890",
+            "state": "Karnataka",
+            "pincode": "560001",
+            "district": "Bangalore",
+            "fullName": "Test Buyer",
+            "isDefault": true,
+            "addressLine": "12 MG Road, Near Metro",
+            "villageOrCity": "Bangalore"
+          }
+        }
+      },
+      {
+        "id": 3,
+        "user_id": 2,
+        "address_id": 1,
+        "total_amount": "990.00",
+        "status": "confirmed",
+        "created_at": "2026-09-25T17:51:46.000Z",
+        "metadata": {
+          "tax": 0,
+          "discount": 0,
+          "subtotal": 950,
+          "buyerName": "Test Buyer",
+          "buyerPhone": "1234567890",
+          "deliveryFee": 40,
+          "orderNumber": "SAM-2026-6880",
+          "orderStatus": "ORDER_PLACED",
+          "totalAmount": 990,
+          "invoiceNumber": "INV-2026-36716",
+          "paymentMethod": "COD",
+          "trackingSteps": [
+            {
+              "title": "Order Placed",
+              "isCurrent": true,
+              "timestamp": "Just now",
+              "description": "Payment verified and logged on digital farm ledger",
+              "isCompleted": true
+            },
+            {
+              "title": "Order Confirmed",
+              "isCurrent": false,
+              "timestamp": "Pending",
+              "description": "Farmer acknowledged product preparation",
+              "isCompleted": false
+            },
+            {
+              "title": "Packed at Farm",
+              "isCurrent": false,
+              "timestamp": "Pending",
+              "description": "Quality graded and packaged in breathable crates",
+              "isCompleted": false
+            },
+            {
+              "title": "Picked Up by Courier",
+              "isCurrent": false,
+              "timestamp": "Pending",
+              "description": "En-route to consolidation center",
+              "isCompleted": false
+            },
+            {
+              "title": "Shipped",
+              "isCurrent": false,
+              "timestamp": "Pending",
+              "description": "In transit to your district",
+              "isCompleted": false
+            },
+            {
+              "title": "Out for Delivery",
+              "isCurrent": false,
+              "timestamp": "Pending",
+              "description": "Local delivery partner is bringing your fresh harvest",
+              "isCompleted": false
+            },
+            {
+              "title": "Delivered",
+              "isCurrent": false,
+              "timestamp": "Pending",
+              "description": "Delivered to your doorstep with digital invoice",
+              "isCompleted": false
+            }
+          ],
+          "courierPartner": "AgroLogistics Direct",
+          "deliveryMethod": {
+            "id": "standard",
+            "fee": 40,
+            "title": "Standard AgriExpress Delivery",
+            "description": "Delivered in smart temperature-controlled containers",
+            "estimateDays": "2-3 Business Days"
+          },
+          "deliveryAddress": {
+            "phone": "1234567890",
+            "state": "Karnataka",
+            "pincode": "560001",
+            "district": "Bangalore",
+            "fullName": "Test Buyer",
+            "isDefault": true,
+            "addressLine": "12 MG Road, Near Metro",
+            "villageOrCity": "Bangalore"
+          }
+        }
+      },
+      {
+        "id": 4,
+        "user_id": 9,
+        "address_id": null,
+        "total_amount": "784.00",
+        "status": "confirmed",
+        "created_at": "2026-11-29T17:25:30.000Z",
+        "metadata": {
+          "discount": 0,
+          "subtotal": 784,
+          "buyerName": "Aakash Verma",
+          "buyerPhone": "+91 98450 12345",
+          "deliveryFee": 0,
+          "orderNumber": "SAM-2026-129530",
+          "paymentMethod": "UPI",
+          "deliveryMethod": "standard",
+          "deliveryAddress": {
+            "phone": "+91 98450 12345",
+            "state": "Karnataka",
+            "pincode": "560103",
+            "district": "Bengaluru Urban",
+            "fullName": "Aakash Verma",
+            "addressLine": "Flat 402, Green Glen Heights, Outer Ring Road, Bellandur",
+            "villageOrCity": "Bengaluru"
+          }
+        }
+      },
+      {
+        "id": 5,
+        "user_id": 9,
+        "address_id": null,
+        "total_amount": "388.00",
+        "status": "confirmed",
+        "created_at": "2026-11-29T17:32:15.000Z",
+        "metadata": {
+          "discount": 0,
+          "subtotal": 308,
+          "buyerName": "Aakash Verma",
+          "buyerPhone": "+91 98450 12345",
+          "deliveryFee": 80,
+          "orderNumber": "SAM-2026-164148",
+          "paymentMethod": "NET_BANKING",
+          "deliveryMethod": "express",
+          "deliveryAddress": {
+            "phone": "+91 98450 12345",
+            "state": "Karnataka",
+            "pincode": "560103",
+            "district": "Bengaluru Urban",
+            "fullName": "Aakash Verma",
+            "addressLine": "Flat 402, Green Glen Heights, Outer Ring Road, Bellandur",
+            "villageOrCity": "Bengaluru"
+          }
+        }
+      },
+      {
+        "id": 6,
+        "user_id": 9,
+        "address_id": null,
+        "total_amount": "108.00",
+        "status": "confirmed",
+        "created_at": "2026-11-29T17:39:32.000Z",
+        "metadata": {
+          "discount": 0,
+          "subtotal": 28,
+          "buyerName": "Aakash Verma",
+          "buyerPhone": "+91 98450 12345",
+          "deliveryFee": 80,
+          "orderNumber": "SAM-2026-916730",
+          "paymentMethod": "UPI",
+          "deliveryMethod": "express",
+          "deliveryAddress": {
+            "phone": "+91 98450 12345",
+            "state": "Karnataka",
+            "pincode": "560103",
+            "district": "Bengaluru Urban",
+            "fullName": "Aakash Verma",
+            "addressLine": "Flat 402, Green Glen Heights, Outer Ring Road, Bellandur",
+            "villageOrCity": "Bengaluru"
+          }
+        }
+      },
+      {
+        "id": 8,
+        "user_id": 9,
+        "address_id": null,
+        "total_amount": "600.00",
+        "status": "confirmed",
+        "created_at": "2026-11-30T10:23:25.000Z",
+        "metadata": {
+          "discount": 0,
+          "subtotal": 520,
+          "buyerName": "Aakash Verma",
+          "buyerPhone": "+91 98450 12345",
+          "deliveryFee": 80,
+          "orderNumber": "SAM-2026-323777",
+          "paymentMethod": "COD",
+          "deliveryMethod": "express",
+          "deliveryAddress": {
+            "phone": "+91 98450 12345",
+            "state": "Karnataka",
+            "pincode": "560103",
+            "district": "Bengaluru Urban",
+            "fullName": "Aakash Verma",
+            "addressLine": "Flat 402, Green Glen Heights, Outer Ring Road, Bellandur",
+            "villageOrCity": "Bengaluru"
+          }
+        }
+      }
+    ],
+    "payments": [
+      {
+        "id": 1,
+        "order_id": 2,
+        "buyer_id": null,
+        "farmer_id": null,
+        "gateway": "razorpay",
+        "gateway_order_id": null,
+        "gateway_payment_id": null,
+        "amount": "990.00",
+        "currency": "INR",
+        "payment_method": "cash_on_delivery",
+        "payment_status": "pending",
+        "transaction_id": null,
+        "gateway_response_reference": null,
+        "created_at": "2026-09-25T17:46:15.000Z",
+        "updated_at": "2026-11-29T12:03:05.000Z"
+      },
+      {
+        "id": 2,
+        "order_id": 3,
+        "buyer_id": null,
+        "farmer_id": null,
+        "gateway": "razorpay",
+        "gateway_order_id": null,
+        "gateway_payment_id": null,
+        "amount": "990.00",
+        "currency": "INR",
+        "payment_method": "cash_on_delivery",
+        "payment_status": "pending",
+        "transaction_id": null,
+        "gateway_response_reference": null,
+        "created_at": "2026-09-25T17:51:46.000Z",
+        "updated_at": "2026-11-29T12:03:05.000Z"
+      },
+      {
+        "id": 3,
+        "order_id": 4,
+        "buyer_id": 9,
+        "farmer_id": 1,
+        "gateway": "sandboxed_gateway",
+        "gateway_order_id": "order_sam_1795973130340_iw31df",
+        "gateway_payment_id": "pay_sam_1795973131367",
+        "amount": "784.00",
+        "currency": "INR",
+        "payment_method": "UPI",
+        "payment_status": "paid",
+        "transaction_id": "TXN-SAM-2026-4-6288",
+        "gateway_response_reference": "{\"subMethod\":\"GPay\",\"upiVpa\":\"buyer@okhdfcbank\",\"verifiedAt\":\"2026-11-29T17:25:34.568Z\"}",
+        "created_at": "2026-11-29T17:25:30.000Z",
+        "updated_at": "2026-11-29T17:25:34.000Z"
+      },
+      {
+        "id": 4,
+        "order_id": 5,
+        "buyer_id": 9,
+        "farmer_id": 1,
+        "gateway": "sandboxed_gateway",
+        "gateway_order_id": "order_sam_1795973535528_g37igi",
+        "gateway_payment_id": "pay_sam_1795973536553",
+        "amount": "388.00",
+        "currency": "INR",
+        "payment_method": "NET_BANKING",
+        "payment_status": "paid",
+        "transaction_id": "TXN-SAM-2026-5-6046",
+        "gateway_response_reference": "{\"subMethod\":\"HDFC NetBanking\",\"bankName\":\"HDFC\",\"verifiedAt\":\"2026-11-29T17:32:16.616Z\"}",
+        "created_at": "2026-11-29T17:32:15.000Z",
+        "updated_at": "2026-11-29T17:32:16.000Z"
+      },
+      {
+        "id": 5,
+        "order_id": 6,
+        "buyer_id": 9,
+        "farmer_id": 1,
+        "gateway": "sandboxed_gateway",
+        "gateway_order_id": "order_sam_1795973972265_zbs8i6",
+        "gateway_payment_id": "pay_sam_1795973973282",
+        "amount": "108.00",
+        "currency": "INR",
+        "payment_method": "UPI",
+        "payment_status": "paid",
+        "transaction_id": "TXN-SAM-2026-6-7575",
+        "gateway_response_reference": "{\"subMethod\":\"GPay\",\"upiVpa\":\"buyer@okhdfcbank\",\"verifiedAt\":\"2026-11-29T17:39:33.329Z\"}",
+        "created_at": "2026-11-29T17:39:32.000Z",
+        "updated_at": "2026-11-29T17:39:33.000Z"
+      },
+      {
+        "id": 7,
+        "order_id": 8,
+        "buyer_id": 9,
+        "farmer_id": 1,
+        "gateway": "cash_on_delivery",
+        "gateway_order_id": "cod_order_8_205384",
+        "gateway_payment_id": "COD_AWAITING_COLLECTION",
+        "amount": "600.00",
+        "currency": "INR",
+        "payment_method": "COD",
+        "payment_status": "pending_cod",
+        "transaction_id": "TXN-COD-SAM-8-3515",
+        "gateway_response_reference": "{\"status\":\"PENDING_COD\",\"deliveryAddress\":{\"fullName\":\"Aakash Verma\",\"phone\":\"+91 98450 12345\",\"addressLine\":\"Flat 402, Green Glen Heights, Outer Ring Road, Bellandur\",\"villageOrCity\":\"Bengaluru\",\"district\":\"Bengaluru Urban\",\"state\":\"Karnataka\",\"pincode\":\"560103\"},\"amountPayableAtDoorstep\":600,\"createdAt\":\"2026-11-30T10:23:25.384Z\"}",
+        "created_at": "2026-11-30T10:23:25.000Z",
+        "updated_at": "2026-11-30T10:23:25.000Z"
+      }
+    ],
+    "products": [
+      {
+        "id": 4,
+        "farmer_id": 1,
+        "name": "Fresh Hybrid Red Tomatoes",
+        "description": "Farm fresh, hand-picked vine-ripened tomatoes. Grown with drip irrigation and organic cow-dung compost. Firm texture with optimal brix sweetness and long shelf life.",
+        "category": "Vegetables",
+        "price": "38.00",
+        "quantity": "420.00",
+        "unit": "kg",
+        "image_url": "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=800&q=80",
+        "created_at": "2026-09-25T07:23:50.000Z",
+        "metadata": {
+          "images": [
+            "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1546470427-e26264be0b11?auto=format&fit=crop&w=800&q=80"
+          ],
+          "status": "IN_STOCK",
+          "soldQty": 180,
+          "farmName": "Patel Organic Bio-Farms",
+          "isOrganic": true,
+          "farmerName": "Ramesh Patel",
+          "minBulkQty": 50,
+          "harvestDate": "Today 06:00 AM",
+          "reservedQty": 30,
+          "farmerRating": 4.9,
+          "qualityGrade": "A+",
+          "reviewsCount": 46,
+          "organicCertNo": "IN-ORG-2025-0814",
+          "farmerLocation": {
+            "state": "Karnataka",
+            "village": "Koppa",
+            "district": "Mandya"
+          },
+          "freshnessScore": 98,
+          "bulkDiscountPct": 12,
+          "isVerifiedFarmer": true,
+          "deliveryEstimateDays": "1-2 Days"
+        }
+      },
+      {
+        "id": 5,
+        "farmer_id": 1,
+        "name": "Nashik Premium Red Onions",
+        "description": "Famous Lasalgaon medium-large sized pungent red onions. Properly sun-cured with double papery skin for extra 60-day storage durability.",
+        "category": "Vegetables",
+        "price": "28.00",
+        "quantity": "1250.00",
+        "unit": "kg",
+        "image_url": "https://images.unsplash.com/photo-1618512496248-a07fe83aa8cb?auto=format&fit=crop&w=800&q=80",
+        "created_at": "2026-09-25T07:23:50.000Z",
+        "metadata": {
+          "images": [
+            "https://images.unsplash.com/photo-1618512496248-a07fe83aa8cb?auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1508747703725-719777637510?auto=format&fit=crop&w=800&q=80"
+          ],
+          "status": "IN_STOCK",
+          "soldQty": 840,
+          "farmName": "Sahyadri Agro Fields",
+          "isOrganic": false,
+          "farmerName": "Suresh Patil",
+          "minBulkQty": 100,
+          "harvestDate": "Yesterday",
+          "reservedQty": 120,
+          "farmerRating": 4.8,
+          "qualityGrade": "A",
+          "reviewsCount": 88,
+          "farmerLocation": {
+            "state": "Maharashtra",
+            "village": "Lasalgaon",
+            "district": "Nashik"
+          },
+          "freshnessScore": 95,
+          "bulkDiscountPct": 15,
+          "isVerifiedFarmer": true,
+          "deliveryEstimateDays": "2-3 Days"
+        }
+      },
+      {
+        "id": 6,
+        "farmer_id": 1,
+        "name": "Agra Golden Jyoti Potatoes",
+        "description": "Smooth-skinned, high dry-matter Kufri Jyoti potatoes. Excellent for curries, boiling, and crisp home frying. Dirt-cleaned and graded uniformly.",
+        "category": "Vegetables",
+        "price": "24.00",
+        "quantity": "900.00",
+        "unit": "kg",
+        "image_url": "https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=800&q=80",
+        "created_at": "2026-09-25T07:23:50.000Z",
+        "metadata": {
+          "images": [
+            "https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=800&q=80"
+          ],
+          "status": "IN_STOCK",
+          "soldQty": 450,
+          "farmName": "Patel Organic Bio-Farms",
+          "isOrganic": true,
+          "farmerName": "Ramesh Patel",
+          "minBulkQty": 80,
+          "harvestDate": "3 days ago",
+          "reservedQty": 60,
+          "farmerRating": 4.9,
+          "qualityGrade": "A",
+          "reviewsCount": 32,
+          "organicCertNo": "IN-ORG-2025-0814",
+          "farmerLocation": {
+            "state": "Karnataka",
+            "village": "Koppa",
+            "district": "Mandya"
+          },
+          "freshnessScore": 92,
+          "bulkDiscountPct": 10,
+          "isVerifiedFarmer": true,
+          "deliveryEstimateDays": "2-3 Days"
+        }
+      },
+      {
+        "id": 7,
+        "farmer_id": 1,
+        "name": "Guntur Spicy Green Chillies",
+        "description": "Intensely aromatic, bright green fiery chillies freshly harvested from the Krishna delta. Great crisp snap and natural capsaicin punch.",
+        "category": "Spices",
+        "price": "55.00",
+        "quantity": "180.00",
+        "unit": "kg",
+        "image_url": "https://images.unsplash.com/photo-1588252303782-cb80119abd6d?auto=format&fit=crop&w=800&q=80",
+        "created_at": "2026-09-25T07:23:50.000Z",
+        "metadata": {
+          "images": [
+            "https://images.unsplash.com/photo-1588252303782-cb80119abd6d?auto=format&fit=crop&w=800&q=80"
+          ],
+          "status": "IN_STOCK",
+          "soldQty": 90,
+          "farmName": "Krishna Valley Chillies",
+          "isOrganic": true,
+          "farmerName": "Venkat Reddy",
+          "minBulkQty": 25,
+          "harvestDate": "Today 05:30 AM",
+          "reservedQty": 15,
+          "farmerRating": 4.7,
+          "qualityGrade": "A+",
+          "reviewsCount": 54,
+          "organicCertNo": "AP-ORG-2025-9921",
+          "farmerLocation": {
+            "state": "Andhra Pradesh",
+            "village": "Tenali",
+            "district": "Guntur"
+          },
+          "freshnessScore": 99,
+          "bulkDiscountPct": 10,
+          "isVerifiedFarmer": true,
+          "deliveryEstimateDays": "1-2 Days"
+        }
+      },
+      {
+        "id": 8,
+        "farmer_id": 1,
+        "name": "Ooty Sweet Red Carrots",
+        "description": "Crisp, naturally sweet hill-grown carrots. Washed thoroughly with mountain spring water. Rich in beta-carotene and dietary fiber.",
+        "category": "Vegetables",
+        "price": "48.00",
+        "quantity": "320.00",
+        "unit": "kg",
+        "image_url": "https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop&w=800&q=80",
+        "created_at": "2026-09-25T07:23:50.000Z",
+        "metadata": {
+          "images": [
+            "https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop&w=800&q=80"
+          ],
+          "status": "IN_STOCK",
+          "soldQty": 160,
+          "farmName": "Patel Organic Bio-Farms",
+          "isOrganic": true,
+          "farmerName": "Ramesh Patel",
+          "minBulkQty": 30,
+          "harvestDate": "Yesterday",
+          "reservedQty": 40,
+          "farmerRating": 4.9,
+          "qualityGrade": "A+",
+          "reviewsCount": 29,
+          "organicCertNo": "IN-ORG-2025-0814",
+          "farmerLocation": {
+            "state": "Karnataka",
+            "village": "Koppa",
+            "district": "Mandya"
+          },
+          "freshnessScore": 97,
+          "bulkDiscountPct": 8,
+          "isVerifiedFarmer": true,
+          "deliveryEstimateDays": "1-2 Days"
+        }
+      },
+      {
+        "id": 9,
+        "farmer_id": 1,
+        "name": "Traditional Basmati 1121 Raw Rice",
+        "description": "Extra-long grain 1121 Basmati rice, naturally matured for over 1 year. Elongates to over 20mm when cooked. Irresistible natural aroma for Biryani and Pulao.",
+        "category": "Grains",
+        "price": "95.00",
+        "quantity": "2500.00",
+        "unit": "kg",
+        "image_url": "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=80",
+        "created_at": "2026-09-25T07:23:50.000Z",
+        "metadata": {
+          "images": [
+            "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=80"
+          ],
+          "status": "IN_STOCK",
+          "soldQty": 1400,
+          "farmName": "Golden Fields Punjab",
+          "isOrganic": true,
+          "farmerName": "Gurpreet Singh",
+          "minBulkQty": 100,
+          "harvestDate": "Aged 12 Months",
+          "reservedQty": 200,
+          "farmerRating": 5,
+          "qualityGrade": "A+",
+          "reviewsCount": 112,
+          "organicCertNo": "PB-BIO-8472",
+          "farmerLocation": {
+            "state": "Punjab",
+            "village": "Samrala",
+            "district": "Ludhiana"
+          },
+          "freshnessScore": 99,
+          "bulkDiscountPct": 18,
+          "isVerifiedFarmer": true,
+          "deliveryEstimateDays": "3-4 Days"
+        }
+      },
+      {
+        "id": 10,
+        "farmer_id": 1,
+        "name": "MP Sharbati Golden Whole Wheat",
+        "description": "The \"Queen of Wheat\" from Sehore black soil. Heavy golden grain that absorbs more water, yielding super-soft rotis that stay tender all day.",
+        "category": "Grains",
+        "price": "42.00",
+        "quantity": "3000.00",
+        "unit": "kg",
+        "image_url": "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=800&q=80",
+        "created_at": "2026-09-25T07:23:50.000Z",
+        "metadata": {
+          "images": [
+            "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=800&q=80"
+          ],
+          "status": "IN_STOCK",
+          "soldQty": 1800,
+          "farmName": "Sahyadri Agro Fields",
+          "isOrganic": true,
+          "farmerName": "Suresh Patil",
+          "minBulkQty": 100,
+          "harvestDate": "Current Season",
+          "reservedQty": 250,
+          "farmerRating": 4.8,
+          "qualityGrade": "A+",
+          "reviewsCount": 74,
+          "organicCertNo": "MH-AGMARK-491",
+          "farmerLocation": {
+            "state": "Maharashtra",
+            "village": "Lasalgaon",
+            "district": "Nashik"
+          },
+          "freshnessScore": 96,
+          "bulkDiscountPct": 14,
+          "isVerifiedFarmer": true,
+          "deliveryEstimateDays": "2-4 Days"
+        }
+      },
+      {
+        "id": 11,
+        "farmer_id": 1,
+        "name": "Ratnagiri Devgad Alphonso Mangoes",
+        "description": "GI-tagged authentic Ratnagiri Alphonso mangoes. Naturally grass-hay ripened with zero carbide or chemicals. Golden saffron pulp with celestial aroma.",
+        "category": "Fruits",
+        "price": "850.00",
+        "quantity": "45.00",
+        "unit": "dozen",
+        "image_url": "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=800&q=80",
+        "created_at": "2026-09-25T07:23:50.000Z",
+        "metadata": {
+          "images": [
+            "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=800&q=80"
+          ],
+          "status": "LOW_STOCK",
+          "soldQty": 110,
+          "farmName": "Sahyadri Agro Fields",
+          "isOrganic": true,
+          "farmerName": "Suresh Patil",
+          "minBulkQty": 10,
+          "harvestDate": "Tree-ripened",
+          "reservedQty": 12,
+          "farmerRating": 4.8,
+          "qualityGrade": "A+",
+          "reviewsCount": 68,
+          "organicCertNo": "GI-AP-MNG-002",
+          "farmerLocation": {
+            "state": "Maharashtra",
+            "village": "Lasalgaon",
+            "district": "Nashik"
+          },
+          "freshnessScore": 98,
+          "bulkDiscountPct": 10,
+          "isVerifiedFarmer": true,
+          "deliveryEstimateDays": "1-2 Days (Air Express)"
+        }
+      },
+      {
+        "id": 12,
+        "farmer_id": 1,
+        "name": "Fresh Robusta Farm Bananas",
+        "description": "Naturally ripened Robusta Cavendish bananas. Packed with potassium and energy. Untreated with toxic carbide gases.",
+        "category": "Fruits",
+        "price": "35.00",
+        "quantity": "220.00",
+        "unit": "dozen",
+        "image_url": "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=800&q=80",
+        "created_at": "2026-09-25T07:23:50.000Z",
+        "metadata": {
+          "images": [
+            "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=800&q=80"
+          ],
+          "status": "IN_STOCK",
+          "soldQty": 130,
+          "farmName": "Patel Organic Bio-Farms",
+          "isOrganic": true,
+          "farmerName": "Ramesh Patel",
+          "minBulkQty": 20,
+          "harvestDate": "Harvested Yesterday",
+          "reservedQty": 20,
+          "farmerRating": 4.9,
+          "qualityGrade": "A",
+          "reviewsCount": 38,
+          "organicCertNo": "IN-ORG-2025-0814",
+          "farmerLocation": {
+            "state": "Karnataka",
+            "village": "Koppa",
+            "district": "Mandya"
+          },
+          "freshnessScore": 95,
+          "bulkDiscountPct": 10,
+          "isVerifiedFarmer": true,
+          "deliveryEstimateDays": "1-2 Days"
+        }
+      },
+      {
+        "id": 13,
+        "farmer_id": 1,
+        "name": "Unpolished Gulbarga Organic Toor Dal",
+        "description": "GI tagged Gulbarga red gram toor dal. 100% unpolished, preserving the nutrient-dense aleurone layer and delicious native earthy flavor.",
+        "category": "Pulses",
+        "price": "155.00",
+        "quantity": "850.00",
+        "unit": "kg",
+        "image_url": "https://images.unsplash.com/photo-1585994192701-f1a505c817ea?auto=format&fit=crop&w=800&q=80",
+        "created_at": "2026-09-25T07:23:50.000Z",
+        "metadata": {
+          "images": [
+            "https://images.unsplash.com/photo-1585994192701-f1a505c817ea?auto=format&fit=crop&w=800&q=80"
+          ],
+          "status": "IN_STOCK",
+          "soldQty": 420,
+          "farmName": "Patel Organic Bio-Farms",
+          "isOrganic": true,
+          "farmerName": "Ramesh Patel",
+          "minBulkQty": 50,
+          "harvestDate": "Sun-dried August 2026",
+          "reservedQty": 50,
+          "farmerRating": 4.9,
+          "qualityGrade": "A+",
+          "reviewsCount": 62,
+          "organicCertNo": "KA-ORG-GI-941",
+          "farmerLocation": {
+            "state": "Karnataka",
+            "village": "Koppa",
+            "district": "Mandya"
+          },
+          "freshnessScore": 99,
+          "bulkDiscountPct": 12,
+          "isVerifiedFarmer": true,
+          "deliveryEstimateDays": "2-3 Days"
+        }
+      },
+      {
+        "id": 14,
+        "farmer_id": 1,
+        "name": "Wayanad Malabar Black Pepper",
+        "description": "High piperine, aromatic Malabar garbled black pepper. Grown in the rainforests of Wayanad under silver oak shade.",
+        "category": "Spices",
+        "price": "680.00",
+        "quantity": "150.00",
+        "unit": "kg",
+        "image_url": "https://images.unsplash.com/photo-1599940824399-b87987ceb72a?auto=format&fit=crop&w=800&q=80",
+        "created_at": "2026-09-25T07:23:50.000Z",
+        "metadata": {
+          "images": [
+            "https://images.unsplash.com/photo-1599940824399-b87987ceb72a?auto=format&fit=crop&w=800&q=80"
+          ],
+          "status": "IN_STOCK",
+          "soldQty": 75,
+          "farmName": "Highland Bio Orchards",
+          "isOrganic": true,
+          "farmerName": "Ananya Sharma",
+          "minBulkQty": 10,
+          "harvestDate": "Sun dried",
+          "reservedQty": 10,
+          "farmerRating": 4.9,
+          "qualityGrade": "A+",
+          "reviewsCount": 41,
+          "organicCertNo": "KL-BIO-PEP-11",
+          "farmerLocation": {
+            "state": "Kerala",
+            "village": "Vythiri",
+            "district": "Wayanad"
+          },
+          "freshnessScore": 98,
+          "bulkDiscountPct": 15,
+          "isVerifiedFarmer": true,
+          "deliveryEstimateDays": "2-4 Days"
+        }
+      },
+      {
+        "id": 15,
+        "farmer_id": 1,
+        "name": "Cold-Pressed Neem Cake Bio-Fertilizer",
+        "description": "100% pure cold-pressed neem cake meal. Controls root nematodes and soil grubs while providing rich slow-release nitrogen, phosphorus, and potassium.",
+        "category": "Fertilizers",
+        "price": "45.00",
+        "quantity": "200.00",
+        "unit": "bag",
+        "image_url": "https://images.unsplash.com/photo-1585314062340-f1a5a7c9328d?auto=format&fit=crop&w=800&q=80",
+        "created_at": "2026-09-25T07:23:50.000Z",
+        "metadata": {
+          "images": [
+            "https://images.unsplash.com/photo-1585314062340-f1a5a7c9328d?auto=format&fit=crop&w=800&q=80"
+          ],
+          "status": "IN_STOCK",
+          "soldQty": 140,
+          "farmName": "Patel Organic Bio-Farms",
+          "isOrganic": true,
+          "farmerName": "Ramesh Patel",
+          "minBulkQty": 20,
+          "harvestDate": "Fresh Batch",
+          "reservedQty": 25,
+          "farmerRating": 4.9,
+          "qualityGrade": "A+",
+          "reviewsCount": 22,
+          "organicCertNo": "IN-NPOP-BIO-77",
+          "farmerLocation": {
+            "state": "Karnataka",
+            "village": "Koppa",
+            "district": "Mandya"
+          },
+          "freshnessScore": 100,
+          "bulkDiscountPct": 15,
+          "isVerifiedFarmer": true,
+          "deliveryEstimateDays": "3-4 Days"
+        }
+      }
+    ],
+    "refunds": [],
+    "sensor_readings": {
+      "rowCount": 1955,
+      "note": "Telemetry preserved untouched"
+    },
+    "users": [
+      {
+        "id": 1,
+        "name": "Demo Farmer",
+        "email": "demo.farmer@sam.com",
+        "password": "oauth-placeholder-hash",
+        "role": "farmer",
+        "phone": "0000000000",
+        "created_at": "2026-09-25T07:23:50.000Z",
+        "metadata": {
+          "state": "Karnataka",
+          "pincode": "560001",
+          "district": "Bangalore",
+          "isVerified": true,
+          "villageOrCity": "Bangalore"
+        }
+      },
+      {
+        "id": 2,
+        "name": "Test Buyer",
+        "email": "testbuyer@example.com",
+        "password": "pbkdf2_sha256$100000$ffa449921fe38dd32995c559a79f0852$1b424b851a63f2232be70202c0cebf86259aceee4540cabcb551086d6b1509cb",
+        "role": "buyer",
+        "phone": "1234567890",
+        "created_at": "2026-09-25T17:16:52.000Z",
+        "metadata": {
+          "state": "Karnataka",
+          "pincode": "560001",
+          "district": "Bangalore",
+          "villageOrCity": "Bangalore"
+        }
+      },
+      {
+        "id": 3,
+        "name": "Aspak",
+        "email": "aspabhai@gmail.com",
+        "password": "pbkdf2_sha256$100000$f7dc3812466e9945d40373b0fcb00e1a$89763afbf6136a49783b68fba87e9f24cfaf56ffbcf9ddb274913d3581936af9",
+        "role": "buyer",
+        "phone": "+91 7204152608",
+        "created_at": "2026-10-02T12:19:21.000Z",
+        "metadata": {
+          "state": "Karnataka",
+          "pincode": "575011",
+          "district": "dakshina kannada",
+          "villageOrCity": "manglore"
+        }
+      },
+      {
+        "id": 4,
+        "name": "admin",
+        "email": "adminsmartagriculture@gmail.com",
+        "password": "pbkdf2_sha256$100000$3709881587bfcbc6d35630fec35d052a$95be4520d6211133a3ab2970d4e2c9a1c90906c91e5d7758eabc939b4b2a8f11",
+        "role": "buyer",
+        "phone": "+91 7204152608",
+        "created_at": "2026-10-11T18:00:40.000Z",
+        "metadata": {
+          "state": "Karnataka",
+          "pincode": "575001",
+          "district": "dakshina kannada",
+          "villageOrCity": "manglore"
+        }
+      },
+      {
+        "id": 5,
+        "name": "Sneha",
+        "email": "snehaviji703@gmail.com",
+        "password": "pbkdf2_sha256$100000$05524e47655a821102d4f151fb1b4437$337191fe133a23b361bab5c19bd75bcea0188e18f36c961a297350613e82b4b5",
+        "role": "buyer",
+        "phone": "+91 9880243642",
+        "created_at": "2026-10-12T08:11:17.000Z",
+        "metadata": {
+          "state": "Karnataka",
+          "pincode": "572218",
+          "district": "Tumkur",
+          "villageOrCity": "Huliyar"
+        }
+      },
+      {
+        "id": 6,
+        "name": "Rakesh  B  M",
+        "email": "rockybmr2@gmail.com",
+        "password": "pbkdf2_sha256$100000$a506dcffe6bde68fb678b1d3800d1b09$888bff0c4cc40351e713e1f94727704d1e58002fd896ca1afdc41f300409e236",
+        "role": "buyer",
+        "phone": "+91 9731281902",
+        "created_at": "2026-10-12T08:19:21.000Z",
+        "metadata": {
+          "state": "Karnataka",
+          "pincode": "577215",
+          "district": "Davanagere",
+          "villageOrCity": "Koratikere  Channagiri(T) Davanagere(D)"
+        }
+      },
+      {
+        "id": 7,
+        "name": "Yashwanth S",
+        "email": "yashawanthyashawanth44@gmail.com",
+        "password": "pbkdf2_sha256$100000$c1de94940dd30b5a389b1670f66e757b$8c9f34e8dead02c7918310b361e9b3e7928055bcbd8cdaa6456ff714f4a395cb",
+        "role": "buyer",
+        "phone": "+91 9148254819",
+        "created_at": "2026-10-12T09:17:09.000Z",
+        "metadata": {
+          "state": "Karnataka",
+          "pincode": "57722",
+          "district": "chikkamagalure",
+          "villageOrCity": "tarikere"
+        }
+      },
+      {
+        "id": 8,
+        "name": "aspak",
+        "email": "aspakatr313@gmail.com",
+        "password": "pbkdf2_sha256$100000$48492a0b7e9a60514a935f61247d5413$d41c276cb5bd724a76eb080d1f6a21d88e02a8e56b7445fe50fcdabbf99b00ed",
+        "role": "buyer",
+        "phone": "+91 07204152608",
+        "created_at": "2026-10-28T06:13:43.000Z",
+        "metadata": {
+          "state": "Karnataka",
+          "pincode": "575001",
+          "district": "dakshina kannada",
+          "villageOrCity": "manglore"
+        }
+      },
+      {
+        "id": 9,
+        "name": "Aakash Verma",
+        "email": "919845012345@agrimarket.in",
+        "password": "pwd_hash_f99b83ae-1e1e-4811-b6a2-58eba079ae7a",
+        "role": "buyer",
+        "phone": "+91 98450 12345",
+        "created_at": "2026-11-29T17:25:30.000Z",
+        "metadata": null
+      }
+    ]
+  }
+}

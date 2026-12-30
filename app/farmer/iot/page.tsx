@@ -1,34 +1,28 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
-  Cpu,
-  Droplets,
-  Thermometer,
-  CloudSun,
-  FlaskConical,
-  BatteryCharging,
-  Wifi,
   AlertTriangle,
-  ArrowRight,
-  Sparkles,
-  CloudRain,
-  Gauge,
   RefreshCw,
-  Send,
-  Sliders,
-  CheckCircle2,
 } from 'lucide-react';
-import { useMarketplace } from '@/lib/context/MarketplaceContext';
 import SensorCard from '@/components/iot/SensorCard';
 import IoTDashboardSummary from '@/components/iot/IoTDashboardSummary';
 import IoTTelemetryCharts from '@/components/iot/IoTTelemetryCharts';
 
-export default function FarmerIoTPage() {
-  const { iotAlerts } = useMarketplace();
+function formatUptime(ms?: number | null): string {
+  if (ms == null || ms < 0) return 'Unavailable';
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) return `${h}h ${m}m ${s}s`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
 
-  // State
+export default function FarmerIoTPage() {
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>('esp32-agri-01');
   const [liveData, setLiveData] = useState<any>(null);
   const [historyData, setHistoryData] = useState<any[]>([]);
   const [currentRange, setCurrentRange] = useState<'1h' | '24h' | '7d' | '30d'>('24h');
@@ -36,18 +30,49 @@ export default function FarmerIoTPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const [simulating, setSimulating] = useState(false);
-  const [testStatusMsg, setTestStatusMsg] = useState<string | null>(null);
 
-  // Fetch Live Data
-  const fetchLiveData = useCallback(async () => {
+  const liveInFlightRef = useRef(false);
+  const historyInFlightRef = useRef(false);
+  const lastSeenRecordIdRef = useRef<number | null>(null);
+
+  const fetchHistoryData = useCallback(async (range: '1h' | '24h' | '7d' | '30d', deviceId: string) => {
+    if (historyInFlightRef.current) return;
+    historyInFlightRef.current = true;
     try {
-      const res = await fetch('/api/iot/live');
+      const res = await fetch(
+        `/api/iot/history?deviceId=${encodeURIComponent(deviceId)}&range=${range}`,
+        { cache: 'no-store' }
+      );
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          setHistoryData(json.data);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch history telemetry:', err);
+    } finally {
+      historyInFlightRef.current = false;
+    }
+  }, []);
+
+  const fetchLiveData = useCallback(async () => {
+    if (liveInFlightRef.current) return;
+    liveInFlightRef.current = true;
+    try {
+      const res = await fetch(
+        `/api/iot/live?deviceId=${encodeURIComponent(selectedDeviceId)}`,
+        { cache: 'no-store' }
+      );
       if (res.ok) {
         const json = await res.json();
         if (json.success) {
           setLiveData(json);
           setFetchError(null);
+          if (json.recordId != null && json.recordId !== lastSeenRecordIdRef.current) {
+            lastSeenRecordIdRef.current = json.recordId;
+            fetchHistoryData(currentRange, selectedDeviceId);
+          }
         }
       } else {
         setFetchError(`Backend returned HTTP status ${res.status}`);
@@ -55,120 +80,79 @@ export default function FarmerIoTPage() {
     } catch (err: any) {
       console.error('Failed to fetch live telemetry:', err);
       setFetchError(err.message || 'Network error fetching live telemetry');
+    } finally {
+      liveInFlightRef.current = false;
     }
-  }, []);
-
-  // Fetch History Data
-  const fetchHistoryData = useCallback(async (range: '1h' | '24h' | '7d' | '30d') => {
-    try {
-      const res = await fetch(`/api/iot/history?range=${range}`);
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.data) {
-          setHistoryData(json.data);
-        }
-      }
-    } catch (err) {
-      console.error('Failed to fetch history telemetry:', err);
-    }
-  }, []);
+  }, [selectedDeviceId, currentRange, fetchHistoryData]);
 
   const refreshAll = async () => {
     setIsRefreshing(true);
-    await Promise.all([fetchLiveData(), fetchHistoryData(currentRange)]);
+    await Promise.all([fetchLiveData(), fetchHistoryData(currentRange, selectedDeviceId)]);
     setIsRefreshing(false);
   };
 
-  // Initial load
   useEffect(() => {
     setIsLoading(true);
-    Promise.all([fetchLiveData(), fetchHistoryData(currentRange)]).finally(() => {
+    Promise.all([fetchLiveData(), fetchHistoryData(currentRange, selectedDeviceId)]).finally(() => {
       setIsLoading(false);
     });
-  }, [fetchLiveData, fetchHistoryData, currentRange]);
+  }, [fetchLiveData, fetchHistoryData, currentRange, selectedDeviceId]);
 
-  // Polling loop
+  // Reliable 4s polling loop without overlapping requests
   useEffect(() => {
     if (!autoRefresh) return;
     const interval = setInterval(() => {
       fetchLiveData();
-    }, 3000);
+    }, 4000);
     return () => clearInterval(interval);
   }, [autoRefresh, fetchLiveData]);
 
-  // Send a test hardware HTTP packet (representative ESP32 telemetry)
-  const handleSimulateHardwarePacket = async () => {
-    setSimulating(true);
-    setTestStatusMsg(null);
-    try {
-      // Representative test telemetry matching the physical setup (5 sensors active, pH disconnected)
-      const res = await fetch('/api/iot/telemetry', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          device_id: 'esp32-agri-01',
-          device_name: 'ESP32 Precision Station',
-          is_live_hardware: 1,
-          connection_mode: 'WIFI_HTTP',
-          dht22_temp_c: 28.5,
-          dht22_humidity_pct: 62.0,
-          probe_temp_c: 24.8,
-          rain_detected: 0,
-          rain_raw_adc: 3950,
-          ph_value: null, // Physical pH probe not connected
-          ph_raw_adc: null,
-          soil_moisture_pct: 54.0,
-          soil_moisture_raw_adc: 2150,
-          battery_pct: 98.0,
-          signal_rssi: -58,
-        }),
-      });
-
-      if (res.ok) {
-        setTestStatusMsg('HTTP POST accepted & verified in MySQL! Status is now HARDWARE LIVE (Wi-Fi HTTP).');
-        await refreshAll();
-      } else {
-        const errJson = await res.json().catch(() => null);
-        setTestStatusMsg(`API Error (${res.status}): ${errJson?.error || 'Failed to ingest packet'}`);
-      }
-    } catch (err: any) {
-      setTestStatusMsg(`Error: ${err.message}`);
-    } finally {
-      setSimulating(false);
-    }
-  };
-
   const sensors = liveData?.sensors;
 
-  // Determine pH badge
-  const phStatus = sensors?.phSensor?.status || 'neutral';
-  const phBadgeVariant =
-    phStatus === 'neutral' ? 'optimal' : phStatus === 'acidic' ? 'warning' : 'neutral';
-
-  // Determine moisture badge
-  const moistCondition = sensors?.soilMoisture?.condition || 'Optimal';
-  const moistBadgeVariant =
-    moistCondition === 'Optimal' ? 'optimal' : moistCondition === 'Low' || moistCondition === 'High' ? 'warning' : 'critical';
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-h-screen bg-gradient-to-br from-sky-50/60 via-teal-50/30 to-emerald-50/40 p-4 sm:p-6 lg:p-8 rounded-3xl border border-sky-100/60 shadow-xs">
       {/* 1. Header & Quick Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-xs font-mono font-bold text-emerald-800">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>REAL-TIME IOT TELEMETRY BUS • MYSQL PERSISTENCE</span>
+            <span
+              className={`w-2 h-2 rounded-full ${
+                liveData?.connectionStatus === 'ONLINE'
+                  ? 'bg-emerald-500 animate-pulse'
+                  : liveData?.connectionStatus === 'DELAYED'
+                  ? 'bg-amber-500'
+                  : 'bg-rose-500'
+              }`}
+            />
+            <span>LIVE IOT TELEMETRY • MYSQL REAL HARDWARE RECORDS</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-1">
             IoT Multi-Sensor Monitoring Platform
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Continuous real-time telemetry from connected Arduino/ESP32 hardware: DHT22, Temperature Probe, Rain Detector, pH & Soil Moisture.
+            Direct ESP32 Wi-Fi HTTP telemetry: DHT22 (GPIO21), DS18B20 (GPIO4), FC-37 Rain (GPIO35), Soil Moisture (GPIO34), Soil pH (GPIO32).
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Auto Refresh Toggle */}
+          {Array.isArray(liveData?.availableDevices) && liveData.availableDevices.length > 0 && (
+            <select
+              value={selectedDeviceId}
+              onChange={(e) => {
+                lastSeenRecordIdRef.current = null;
+                setSelectedDeviceId(e.target.value);
+              }}
+              aria-label="Select Hardware Device"
+              className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-bold shadow-2xs"
+            >
+              {liveData.availableDevices.map((d: any) => (
+                <option key={d.deviceId} value={d.deviceId}>
+                  {d.deviceId} ({d.deviceName})
+                </option>
+              ))}
+            </select>
+          )}
+
           <button
             onClick={() => setAutoRefresh(!autoRefresh)}
             className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
@@ -178,7 +162,7 @@ export default function FarmerIoTPage() {
             }`}
           >
             <span className={`w-2 h-2 rounded-full ${autoRefresh ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'}`} />
-            <span>Auto-Refresh: {autoRefresh ? 'ON (3s)' : 'PAUSED'}</span>
+            <span>Auto-Refresh: {autoRefresh ? 'ON (4s)' : 'PAUSED'}</span>
           </button>
 
           <button
@@ -191,28 +175,20 @@ export default function FarmerIoTPage() {
           </button>
 
           <Link
-            href="/farmer/irrigation"
-            className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5"
-          >
-            <Droplets className="w-4 h-4" />
-            <span>Smart Irrigation</span>
-          </Link>
-
-          <Link
             href="/farmer/iot-alerts"
             className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-bold transition-colors"
           >
-            System Alerts ({iotAlerts.length})
+            System Alerts
           </Link>
         </div>
       </div>
 
-      {/* 2. Error Alert Banner (if backend unreachable) */}
+      {/* 2. Error Alert Banner */}
       {fetchError && (
         <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center justify-between gap-3 shadow-xs">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-            <span>Telemetry Bus Notice: {fetchError}. Ensure backend server is running on port 3000.</span>
+            <span>Telemetry Bus Notice: {fetchError}. Ensure server is running on port 3000.</span>
           </div>
           <button
             onClick={() => refreshAll()}
@@ -227,113 +203,128 @@ export default function FarmerIoTPage() {
       <IoTDashboardSummary
         connectionStatus={liveData?.connectionStatus || 'OFFLINE'}
         isLiveHardware={Boolean(liveData?.isLiveHardware)}
-        dataSource={liveData?.dataSource || 'Hardware Telemetry Bus'}
+        dataSource={liveData?.dataSource || 'Awaiting Hardware Telemetry'}
         connectionMode={liveData?.connectionMode}
-        lastUpdated={liveData?.lastUpdatedRelative || 'Just now'}
+        deviceId={liveData?.deviceId}
+        deviceName={liveData?.deviceName}
+        firmwareVersion={liveData?.firmwareVersion}
+        uptimeMs={liveData?.uptimeMs}
+        signalRssi={liveData?.signalRssi}
+        batteryPct={liveData?.batteryPct}
+        lastUpdated={liveData?.lastUpdatedRelative || 'Never'}
+        lastReceivedIso={liveData?.lastUpdated || null}
         connectedSensorsCount={liveData?.connectedSensorsCount ?? 0}
         totalSensorsCount={liveData?.totalSensorsCount ?? 6}
-        temperatureC={sensors?.temperature?.isLive ? sensors?.temperature?.value : null}
-        humidityPct={sensors?.humidity?.isLive ? sensors?.humidity?.value : null}
-        soilMoisturePct={sensors?.soilMoisture?.isLive ? sensors?.soilMoisture?.value : null}
-        soilCondition={sensors?.soilMoisture?.isLive ? sensors?.soilMoisture?.condition : null}
-        soilPh={sensors?.phSoil?.isLive ? sensors?.phSoil?.value : null}
-        isRainDetected={Boolean(sensors?.rainDetection?.isLive && sensors?.rainDetection?.isRainDetected)}
+        temperatureC={sensors?.temperature?.value ?? null}
+        humidityPct={sensors?.humidity?.value ?? null}
+        soilMoisturePct={sensors?.soilMoisture?.value ?? null}
+        soilCondition={sensors?.soilMoisture?.condition ?? null}
+        soilPh={sensors?.phSoil?.value ?? null}
+        phStatus={sensors?.phSoil?.phStatus ?? null}
+        rainRawValue={sensors?.rainDetection?.rawValue ?? null}
         onRefresh={refreshAll}
         isRefreshing={isRefreshing}
       />
 
-      {/* 4. Six Dedicated Sensor Cards */}
+      {/* 4. Six Dedicated Hardware Sensor Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3 sm:gap-4">
-        {/* SENSOR 1: Temperature — DHT22 */}
+        {/* SENSOR 1: Air Temperature — DHT22 */}
         <SensorCard
           sensorType="temperature"
-          title="Temperature"
-          subtitle="DHT22 Ambient"
-          primaryValue={sensors?.temperature?.isLive ? sensors?.temperature?.value : null}
+          title="Air Temperature"
+          subtitle="DHT22 (GPIO21)"
+          primaryValue={sensors?.temperature?.value ?? null}
           primaryUnit="°C"
-          lastKnownValue={sensors?.temperature?.lastKnown}
-          sensorStatus={sensors?.temperature?.status || 'OFFLINE'}
-          lastUpdated={sensors?.temperature?.lastTimestampRelative || liveData?.lastUpdatedRelative}
-          calibrationNotes="Dual Temp & Humidity IC"
+          lastKnownValue={sensors?.temperature?.lastKnown ?? null}
+          sensorStatus={sensors?.temperature?.status || 'NO DATA'}
+          lastUpdated={sensors?.temperature?.lastTimestampRelative || liveData?.lastUpdatedRelative || 'Never'}
+          calibrationNotes="dht22_temp_c"
         />
 
-        {/* SENSOR 2: Humidity — DHT22 */}
+        {/* SENSOR 2: Air Humidity — DHT22 */}
         <SensorCard
           sensorType="humidity"
           title="Humidity"
-          subtitle="DHT22 Relative"
-          primaryValue={sensors?.humidity?.isLive ? sensors?.humidity?.value : null}
+          subtitle="DHT22 (GPIO21)"
+          primaryValue={sensors?.humidity?.value ?? null}
           primaryUnit="%"
-          lastKnownValue={sensors?.humidity?.lastKnown}
-          sensorStatus={sensors?.humidity?.status || 'OFFLINE'}
-          lastUpdated={sensors?.humidity?.lastTimestampRelative || liveData?.lastUpdatedRelative}
-          calibrationNotes="Relative Humidity 0-100%"
+          lastKnownValue={sensors?.humidity?.lastKnown ?? null}
+          sensorStatus={sensors?.humidity?.status || 'NO DATA'}
+          lastUpdated={sensors?.humidity?.lastTimestampRelative || liveData?.lastUpdatedRelative || 'Never'}
+          calibrationNotes="dht22_humidity_pct"
         />
 
-        {/* SENSOR 3: Temperature in the Soil — DS18B20 */}
+        {/* SENSOR 3: Probe Temperature — DS18B20 */}
         <SensorCard
           sensorType="temperatureSoil"
-          title="Temperature in the Soil"
-          subtitle="DS18B20 1-Wire"
-          primaryValue={sensors?.temperatureSoil?.isLive ? sensors?.temperatureSoil?.value : null}
+          title="Probe Temperature"
+          subtitle="DS18B20 (GPIO4)"
+          primaryValue={sensors?.temperatureSoil?.value ?? null}
           primaryUnit="°C"
-          lastKnownValue={sensors?.temperatureSoil?.lastKnown}
-          sensorStatus={sensors?.temperatureSoil?.status || 'OFFLINE'}
-          lastUpdated={sensors?.temperatureSoil?.lastTimestampRelative || liveData?.lastUpdatedRelative}
-          calibrationNotes="Sub-surface root probe"
+          lastKnownValue={sensors?.temperatureSoil?.lastKnown ?? null}
+          sensorStatus={sensors?.temperatureSoil?.status || 'UNAVAILABLE'}
+          lastUpdated={sensors?.temperatureSoil?.lastTimestampRelative || liveData?.lastUpdatedRelative || 'Never'}
+          calibrationNotes="probe_temp_c"
         />
 
-        {/* SENSOR 4: Rain Detection */}
+        {/* SENSOR 4: Rain Detection — FC-37 */}
         <SensorCard
           sensorType="rain"
           title="Rain Detection"
-          subtitle="Precipitation Sensor"
-          primaryValue={sensors?.rainDetection?.isLive ? (sensors?.rainDetection?.isRainDetected ? 'RAIN DETECTED' : 'CLEAR / DRY') : null}
-          lastKnownValue={sensors?.rainDetection?.lastKnown}
-          sensorStatus={sensors?.rainDetection?.status || 'OFFLINE'}
-          rawAdc={sensors?.rainDetection?.isLive ? sensors?.rainDetection?.rawAdc : null}
-          lastUpdated={sensors?.rainDetection?.lastTimestampRelative || liveData?.lastUpdatedRelative}
-          calibrationNotes="Comparator ADC < 500 = Wet"
+          subtitle="FC-37 (GPIO35)"
+          primaryValue={
+            sensors?.rainDetection?.rawValue != null
+              ? sensors.rainDetection.rawValue === 1
+                ? 'Rain Detected'
+                : 'No Rain'
+              : null
+          }
+          lastKnownValue={sensors?.rainDetection?.lastKnown ?? null}
+          sensorStatus={sensors?.rainDetection?.status || 'NO DATA'}
+          rawAdc={sensors?.rainDetection?.rawAdc ?? null}
+          lastUpdated={sensors?.rainDetection?.lastTimestampRelative || liveData?.lastUpdatedRelative || 'Never'}
+          calibrationNotes={`rain_detected=${sensors?.rainDetection?.rawValue ?? 'null'}`}
         />
 
-        {/* SENSOR 5: Soil Moisture Sensor */}
+        {/* SENSOR 5: Soil Moisture */}
         <SensorCard
           sensorType="soilMoisture"
           title="Soil Moisture"
-          subtitle="Capacitive VWC"
-          primaryValue={sensors?.soilMoisture?.isLive ? sensors?.soilMoisture?.value : null}
+          subtitle="Soil Sensor (GPIO34)"
+          primaryValue={sensors?.soilMoisture?.value ?? null}
           primaryUnit="%"
-          lastKnownValue={sensors?.soilMoisture?.lastKnown}
-          condition={sensors?.soilMoisture?.isLive ? sensors?.soilMoisture?.condition : null}
-          sensorStatus={sensors?.soilMoisture?.status || 'OFFLINE'}
-          rawAdc={sensors?.soilMoisture?.isLive ? sensors?.soilMoisture?.rawAdc : null}
-          lastUpdated={sensors?.soilMoisture?.lastTimestampRelative || liveData?.lastUpdatedRelative}
-          calibrationNotes="Target: 45 – 70%"
+          lastKnownValue={sensors?.soilMoisture?.lastKnown ?? null}
+          condition={sensors?.soilMoisture?.condition ?? null}
+          sensorStatus={sensors?.soilMoisture?.status || 'NO DATA'}
+          rawAdc={sensors?.soilMoisture?.rawAdc ?? null}
+          lastUpdated={sensors?.soilMoisture?.lastTimestampRelative || liveData?.lastUpdatedRelative || 'Never'}
+          calibrationNotes="soil_moisture_pct"
         />
 
-        {/* SENSOR 6: pH of the Soil Sensor */}
+        {/* SENSOR 6: pH of the Soil */}
         <SensorCard
           sensorType="ph"
-          title="pH of the Soil"
-          subtitle="Chemical Potential"
-          primaryValue={sensors?.phSoil?.isLive ? sensors?.phSoil?.value : null}
+          title="Soil pH"
+          subtitle="pH Probe (GPIO32)"
+          primaryValue={sensors?.phSoil?.value ?? null}
           primaryUnit="pH"
-          lastKnownValue={sensors?.phSoil?.lastKnown}
-          sensorStatus={sensors?.phSoil?.status || 'NOT_CONNECTED'}
-          rawAdc={sensors?.phSoil?.isLive ? sensors?.phSoil?.rawAdc : null}
-          lastUpdated={sensors?.phSoil?.lastTimestampRelative || liveData?.lastUpdatedRelative}
-          calibrationNotes="Electrochemical probe uninstalled"
+          lastKnownValue={sensors?.phSoil?.lastKnown ?? null}
+          condition={sensors?.phSoil?.phStatus ?? null}
+          sensorStatus={sensors?.phSoil?.status || 'UNAVAILABLE'}
+          rawAdc={sensors?.phSoil?.rawAdc ?? null}
+          lastUpdated={sensors?.phSoil?.lastTimestampRelative || liveData?.lastUpdatedRelative || 'Never'}
+          calibrationNotes={sensors?.phSoil?.notes || 'ph_value / ph_status'}
         />
       </div>
 
-      {/* 4. Historical Time-Series Graphs (All 5 Sensors) */}
+      {/* 5. Historical Time-Series Graphs */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-black text-slate-900 tracking-tight">
-            Continuous Telemetry History & Trends
+            Historical Telemetry Archive (MySQL)
           </h2>
           <span className="text-xs font-mono text-slate-500">
-            {historyData.length} Stored Readings in View
+            {historyData.length} Real Hardware Readings in View
           </span>
         </div>
 
@@ -345,75 +336,56 @@ export default function FarmerIoTPage() {
         />
       </div>
 
-      {/* 5. Hardware Connection & Test Console */}
+      {/* 6. Real Device Metadata & HTTP Endpoint Diagnostics */}
       <div className="p-6 rounded-3xl bg-slate-900 text-white border border-slate-800 shadow-xl space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
           <div>
             <div className="flex items-center gap-2">
               <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-mono text-xs font-bold border border-emerald-500/30">
-                HARDWARE INTEGRATION BRIDGE
+                HARDWARE DIAGNOSTICS
               </span>
               <span className="text-xs text-slate-400 font-mono">
-                Baud: 115200 • Serial & Wi-Fi Ready
+                {liveData?.connectionMode || 'WIFI_HTTP'} • Firmware {liveData?.firmwareVersion || 'Unavailable'}
               </span>
             </div>
             <h3 className="text-lg font-bold text-white mt-1">
-              Arduino / ESP32 Physical Device Status
+              {liveData?.deviceName || 'ESP32 Precision Station'} ({liveData?.deviceId || selectedDeviceId})
             </h3>
           </div>
-
-          <button
-            onClick={handleSimulateHardwarePacket}
-            disabled={simulating}
-            className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center gap-2 transition-all shadow-md shadow-emerald-900/40"
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-mono font-bold ${
+              liveData?.connectionStatus === 'ONLINE'
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                : liveData?.connectionStatus === 'DELAYED'
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+            }`}
           >
-            <Send className={`w-4 h-4 ${simulating ? 'animate-bounce' : ''}`} />
-            <span>Send Test Hardware Packet</span>
-          </button>
+            {liveData?.connectionStatus || 'OFFLINE'}
+          </span>
         </div>
-
-        {testStatusMsg && (
-          <div className="p-3 rounded-xl bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-xs font-mono flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-            <span>{testStatusMsg}</span>
-          </div>
-        )}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
           <div className="p-4 rounded-2xl bg-slate-800/60 border border-slate-700/60 space-y-1">
-            <span className="text-slate-400 block text-[11px]">Hardware Connection State</span>
-            <div className="text-base font-bold text-white flex items-center gap-2">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  liveData?.connectionStatus === 'ONLINE'
-                    ? 'bg-emerald-400 animate-pulse'
-                    : liveData?.connectionStatus === 'STALE'
-                    ? 'bg-amber-400'
-                    : 'bg-slate-500'
-                }`}
-              />
-              <span>
-                {liveData?.connectionStatus === 'ONLINE'
-                  ? `HARDWARE ONLINE (${liveData?.connectionMode === 'WIFI_HTTP' ? 'Wi-Fi HTTP' : 'USB Serial'})`
-                  : liveData?.connectionStatus === 'STALE'
-                  ? 'HARDWARE STALE'
-                  : 'DEVICE OFFLINE'}
-              </span>
+            <span className="text-slate-400 block text-[11px]">Device Signal & Uptime</span>
+            <div className="text-sm font-bold text-white">
+              RSSI: {liveData?.signalRssi != null ? `${liveData.signalRssi} dBm` : 'Unavailable'}
             </div>
-            <p className="text-[11px] text-slate-400 pt-1">
-              {liveData?.connectionStatus === 'ONLINE'
-                ? `Receiving live telemetry packets via ${liveData?.connectionMode === 'WIFI_HTTP' ? 'Wi-Fi HTTP' : 'USB Serial'}.`
-                : liveData?.connectionStatus === 'STALE'
-                ? 'Last packet received recently, waiting for next scheduled transmission.'
-                : 'No recent hardware packets. Displaying baseline historical records.'}
-            </p>
+            <div className="text-slate-300">
+              Uptime: {formatUptime(liveData?.uptimeMs)}
+            </div>
+            <div className="text-slate-400 pt-0.5">
+              {liveData?.batteryPct != null ? `Battery: ${liveData.batteryPct}%` : 'Battery Data Unavailable'}
+            </div>
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-800/60 border border-slate-700/60 space-y-1">
-            <span className="text-slate-400 block text-[11px]">Supported Firmware Protocols</span>
-            <div className="text-white font-bold text-sm">Wi-Fi HTTP & USB Serial</div>
+            <span className="text-slate-400 block text-[11px]">Last Telemetry Timestamp</span>
+            <div className="text-white font-bold text-sm">
+              {liveData?.lastUpdatedRelative || 'Never'}
+            </div>
             <p className="text-[11px] text-slate-400 pt-1">
-              ESP32 HTTP sketch and Arduino Uno serial sketch available in <code className="text-emerald-400 font-bold">firmware/</code>.
+              {liveData?.lastUpdated ? new Date(liveData.lastUpdated).toLocaleString() : 'No records found in MySQL.'}
             </p>
           </div>
 
@@ -421,7 +393,7 @@ export default function FarmerIoTPage() {
             <span className="text-slate-400 block text-[11px]">HTTP POST Ingestion Endpoint</span>
             <div className="text-emerald-400 font-bold text-sm">/api/iot/telemetry</div>
             <p className="text-[11px] text-slate-400 pt-1">
-              Accepts JSON packets directly from ESP32 over local Wi-Fi or internet.
+              Accepts ESP32 JSON packets directly into MySQL `sensor_readings` table without synthetic defaults.
             </p>
           </div>
         </div>

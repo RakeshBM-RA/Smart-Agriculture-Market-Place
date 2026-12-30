@@ -1,141 +1,182 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getDbPool } from '@/lib/db/mysql';
 import { telemetryTracker } from '@/lib/services/telemetryTracker';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
-export async function GET() {
+const NO_CACHE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+  Pragma: 'no-cache',
+  Expires: '0',
+};
+
+const ONLINE_THRESHOLD_SEC = 25;
+const OFFLINE_THRESHOLD_SEC = 180;
+
+export async function GET(req: NextRequest) {
   try {
+    const { searchParams } = new URL(req.url);
+    const requestedDeviceId = (searchParams.get('deviceId') || 'esp32-agri-01').trim().slice(0, 64);
     const pool = getDbPool();
 
-    // Query strictly for actual hardware readings (is_live_hardware = 1)
-    // NEVER fall back to simulated or demo records
-    const [rows]: any = await pool.query(`
-      SELECT * FROM sensor_readings
-      WHERE is_live_hardware = 1
-      ORDER BY created_at DESC
-      LIMIT 1
-    `);
+    // Fetch real hardware record strictly for the selected ESP32 device (is_live_hardware = 1)
+    // Ordered deterministically by created_at DESC, id DESC
+    const [rows]: any = await pool.query(
+      `SELECT * FROM sensor_readings
+       WHERE device_id = ? AND is_live_hardware = 1
+       ORDER BY created_at DESC, id DESC
+       LIMIT 1`,
+      [requestedDeviceId]
+    );
+
+    const [deviceRows]: any = await pool.query(
+      `SELECT device_id, MAX(device_name) AS device_name, MAX(created_at) AS last_seen
+       FROM sensor_readings
+       WHERE is_live_hardware = 1
+       GROUP BY device_id
+       ORDER BY last_seen DESC`
+    );
+
+    const availableDevices = (deviceRows || []).map((d: any) => ({
+      deviceId: d.device_id,
+      deviceName: d.device_name,
+      lastSeen: d.last_seen,
+    }));
 
     const latest = rows && rows.length > 0 ? rows[0] : null;
 
     if (!latest) {
-      return NextResponse.json({
-        success: true,
-        connectionStatus: 'OFFLINE',
-        isLiveHardware: false,
-        message: 'Waiting for sensor data',
-        dataSource: 'Hardware Bus Disconnected',
-        lastUpdated: null,
-        lastUpdatedRelative: 'Never',
-        sensors: null,
-        diagnostics: telemetryTracker.getDiagnostics(),
-      });
+      return NextResponse.json(
+        {
+          success: true,
+          deviceId: requestedDeviceId,
+          deviceName: 'ESP32 Precision Station',
+          firmwareVersion: null,
+          uptimeMs: null,
+          connectionStatus: 'OFFLINE',
+          isStale: true,
+          isLiveHardware: false,
+          connectionMode: 'WIFI_HTTP',
+          message: 'No live hardware telemetry received yet for this device',
+          dataSource: 'Hardware Offline — No Records Found',
+          lastUpdated: null,
+          lastReceivedTime: null,
+          lastUpdatedRelative: 'Never',
+          elapsedSeconds: null,
+          batteryPct: null,
+          signalRssi: null,
+          sensors: null,
+          availableDevices,
+          diagnostics: telemetryTracker.getDiagnostics(),
+        },
+        { headers: NO_CACHE_HEADERS }
+      );
     }
 
-    const elapsedMs = Date.now() - new Date(latest.created_at).getTime();
-    const elapsedSec = Math.floor(elapsedMs / 1000);
+    const now = Date.now();
+    const latestMs = new Date(latest.created_at).getTime();
+    const elapsedSec = Math.max(0, Math.floor((now - latestMs) / 1000));
 
-    // Precise status evaluation:
-    // ONLINE: Packet received within the last 15 seconds
-    // STALE: Packet received between 15 seconds and 120 seconds ago
-    // OFFLINE: No packet received for more than 120 seconds
-    let connectionStatus: 'ONLINE' | 'STALE' | 'OFFLINE' = 'OFFLINE';
+    let connectionStatus: 'ONLINE' | 'DELAYED' | 'OFFLINE' = 'OFFLINE';
     let isLive = false;
 
-    if (elapsedSec < 15) {
+    if (elapsedSec <= ONLINE_THRESHOLD_SEC) {
       connectionStatus = 'ONLINE';
       isLive = true;
-    } else if (elapsedSec < 120) {
-      connectionStatus = 'STALE';
+    } else if (elapsedSec <= OFFLINE_THRESHOLD_SEC) {
+      connectionStatus = 'DELAYED';
       isLive = false;
     } else {
       connectionStatus = 'OFFLINE';
       isLive = false;
     }
 
-    // Query the latest valid reading record for each sensor to support "LAST KNOWN - OFFLINE"
-    const [latestValidRows]: any = await pool.query(`
-      SELECT 
-        (SELECT dht22_temp_c FROM sensor_readings WHERE is_live_hardware = 1 AND dht22_temp_c IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_temp,
-        (SELECT created_at FROM sensor_readings WHERE is_live_hardware = 1 AND dht22_temp_c IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_temp_at,
-        (SELECT dht22_humidity_pct FROM sensor_readings WHERE is_live_hardware = 1 AND dht22_humidity_pct IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_hum,
-        (SELECT created_at FROM sensor_readings WHERE is_live_hardware = 1 AND dht22_humidity_pct IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_hum_at,
-        (SELECT probe_temp_c FROM sensor_readings WHERE is_live_hardware = 1 AND probe_temp_c IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_probe,
-        (SELECT created_at FROM sensor_readings WHERE is_live_hardware = 1 AND probe_temp_c IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_probe_at,
-        (SELECT rain_detected FROM sensor_readings WHERE is_live_hardware = 1 AND rain_detected IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_rain,
-        (SELECT rain_raw_adc FROM sensor_readings WHERE is_live_hardware = 1 AND rain_raw_adc IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_rain_adc,
-        (SELECT created_at FROM sensor_readings WHERE is_live_hardware = 1 AND rain_detected IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_rain_at,
-        (SELECT soil_moisture_pct FROM sensor_readings WHERE is_live_hardware = 1 AND soil_moisture_pct IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_moisture,
-        (SELECT soil_moisture_raw_adc FROM sensor_readings WHERE is_live_hardware = 1 AND soil_moisture_raw_adc IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_moisture_adc,
-        (SELECT soil_condition FROM sensor_readings WHERE is_live_hardware = 1 AND soil_moisture_pct IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_soil_condition,
-        (SELECT created_at FROM sensor_readings WHERE is_live_hardware = 1 AND soil_moisture_pct IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_moisture_at,
-        (SELECT ph_value FROM sensor_readings WHERE is_live_hardware = 1 AND ph_value IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_ph,
-        (SELECT ph_raw_adc FROM sensor_readings WHERE is_live_hardware = 1 AND ph_value IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_ph_adc,
-        (SELECT ph_status FROM sensor_readings WHERE is_live_hardware = 1 AND ph_value IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_ph_status,
-        (SELECT created_at FROM sensor_readings WHERE is_live_hardware = 1 AND ph_value IS NOT NULL ORDER BY created_at DESC LIMIT 1) as last_valid_ph_at
-    `);
+    const isStale = !isLive;
+
+    // Fetch latest non-null values strictly for the same real hardware device
+    const [latestValidRows]: any = await pool.query(
+      `SELECT 
+        (SELECT dht22_temp_c FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND dht22_temp_c IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_temp,
+        (SELECT created_at FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND dht22_temp_c IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_temp_at,
+        (SELECT dht22_humidity_pct FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND dht22_humidity_pct IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_hum,
+        (SELECT created_at FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND dht22_humidity_pct IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_hum_at,
+        (SELECT probe_temp_c FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND probe_temp_c IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_probe,
+        (SELECT created_at FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND probe_temp_c IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_probe_at,
+        (SELECT rain_detected FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND rain_detected IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_rain,
+        (SELECT rain_raw_adc FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND rain_raw_adc IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_rain_adc,
+        (SELECT created_at FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND rain_detected IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_rain_at,
+        (SELECT soil_moisture_pct FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND soil_moisture_pct IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_moisture,
+        (SELECT soil_moisture_raw_adc FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND soil_moisture_raw_adc IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_moisture_adc,
+        (SELECT soil_condition FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND soil_moisture_pct IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_soil_condition,
+        (SELECT created_at FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND soil_moisture_pct IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_moisture_at,
+        (SELECT ph_value FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND ph_value IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_ph,
+        (SELECT ph_raw_adc FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND ph_raw_adc IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_ph_adc,
+        (SELECT ph_status FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND ph_status IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_ph_status,
+        (SELECT created_at FROM sensor_readings WHERE device_id = ? AND is_live_hardware = 1 AND ph_value IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 1) as last_valid_ph_at`,
+      Array(17).fill(requestedDeviceId)
+    );
 
     const lastValid = latestValidRows && latestValidRows.length > 0 ? latestValidRows[0] : {};
 
-    // Helper to evaluate per-sensor status
-    // Thresholds: Live <= 30 seconds fresh from database, otherwise OFFLINE (retaining last known if exists)
-    const now = Date.now();
-    const FRESHNESS_THRESHOLD_SEC = 30;
-
-    function evaluateSensorStatus(
+    function evaluateNumericSensor(
       currentValue: any,
       lastValidValue: any,
       lastValidTimestamp: any,
-      validator?: (val: number) => boolean
+      validator: (val: number) => boolean
     ) {
       if (currentValue != null) {
         const num = Number(currentValue);
-        if (validator && !validator(num)) {
-          return { status: 'INVALID READING' as const, isLive: false, value: null, lastKnown: null, lastTimestamp: null };
+        if (!validator(num)) {
+          return {
+            status: 'INVALID READING' as const,
+            isLive: false,
+            value: null,
+            lastKnown: null,
+            lastTimestamp: latest.created_at,
+            lastTimestampRelative: formatRelativeTime(new Date(latest.created_at)),
+            ageSeconds: elapsedSec,
+          };
         }
+
+        return {
+          status: connectionStatus === 'ONLINE' ? ('LIVE' as const) : connectionStatus === 'DELAYED' ? ('DELAYED' as const) : ('OFFLINE' as const),
+          isLive,
+          value: num,
+          lastKnown: num,
+          lastTimestamp: latest.created_at,
+          lastTimestampRelative: formatRelativeTime(new Date(latest.created_at)),
+          ageSeconds: elapsedSec,
+        };
       }
 
-      if (lastValidValue == null) {
+      // Current packet explicitly reported null / unavailable for this sensor
+      if (lastValidValue == null || !lastValidTimestamp) {
         return {
-          status: 'NO DATA' as const,
+          status: 'UNAVAILABLE' as const,
           isLive: false,
           value: null,
           lastKnown: null,
-          lastTimestamp: null,
-          lastTimestampRelative: 'Never',
+          lastTimestamp: latest.created_at,
+          lastTimestampRelative: formatRelativeTime(new Date(latest.created_at)),
+          ageSeconds: elapsedSec,
         };
       }
 
-      const validTime = new Date(lastValidTimestamp).getTime();
-      const ageSec = Math.floor((now - validTime) / 1000);
-      const isFresh = ageSec <= FRESHNESS_THRESHOLD_SEC;
-
-      if (isFresh && currentValue != null) {
-        return {
-          status: 'LIVE' as const,
-          isLive: true,
-          value: Number(currentValue),
-          lastKnown: null,
-          lastTimestamp: lastValidTimestamp,
-          lastTimestampRelative: formatRelativeTime(new Date(lastValidTimestamp)),
-          ageSeconds: ageSec,
-        };
-      }
-
+      const validAgeSec = Math.max(0, Math.floor((now - new Date(lastValidTimestamp).getTime()) / 1000));
       return {
-        status: 'OFFLINE' as const,
+        status: 'UNAVAILABLE' as const,
         isLive: false,
         value: null,
         lastKnown: Number(lastValidValue),
         lastTimestamp: lastValidTimestamp,
         lastTimestampRelative: formatRelativeTime(new Date(lastValidTimestamp)),
-        ageSeconds: ageSec,
+        ageSeconds: validAgeSec,
       };
     }
 
     // 1. Temperature - DHT22 (-40 to 80 °C)
-    const dhtTempStatus = evaluateSensorStatus(
+    const dhtTempStatus = evaluateNumericSensor(
       latest.dht22_temp_c,
       lastValid.last_valid_temp,
       lastValid.last_valid_temp_at,
@@ -143,7 +184,7 @@ export async function GET() {
     );
 
     // 2. Humidity - DHT22 (0 to 100 %)
-    const dhtHumStatus = evaluateSensorStatus(
+    const dhtHumStatus = evaluateNumericSensor(
       latest.dht22_humidity_pct,
       lastValid.last_valid_hum,
       lastValid.last_valid_hum_at,
@@ -151,58 +192,66 @@ export async function GET() {
     );
 
     // 3. Temperature in the Soil - DS18B20 (-55 to 125 °C)
-    const probeTempStatus = evaluateSensorStatus(
+    const probeTempStatus = evaluateNumericSensor(
       latest.probe_temp_c,
       lastValid.last_valid_probe,
       lastValid.last_valid_probe_at,
       (v) => v >= -55 && v <= 125
     );
 
-    // 4. Rain Detection - Rain detector
+    // 4. Rain Detection - FC-37 (0 = No Rain, 1 = Rain Detected)
     const rainStatus = (() => {
-      if (lastValid.last_valid_rain == null) {
+      if (latest.rain_detected != null) {
+        const rainNum = Number(latest.rain_detected) ? 1 : 0;
+        const rainLabel = rainNum === 1 ? 'Rain Detected' : 'No Rain';
         return {
-          status: 'NO DATA' as const,
-          isLive: false,
-          isRainDetected: false,
-          rawAdc: null,
-          lastKnown: null,
-          lastTimestamp: null,
-          lastTimestampRelative: 'Never',
+          status: connectionStatus === 'ONLINE' ? ('LIVE' as const) : connectionStatus === 'DELAYED' ? ('DELAYED' as const) : ('OFFLINE' as const),
+          isLive,
+          isRainDetected: rainNum === 1,
+          rawValue: rainNum,
+          value: rainLabel,
+          rawAdc: latest.rain_raw_adc != null ? Number(latest.rain_raw_adc) : null,
+          lastKnown: rainLabel,
+          lastTimestamp: latest.created_at,
+          lastTimestampRelative: formatRelativeTime(new Date(latest.created_at)),
+          ageSeconds: elapsedSec,
         };
       }
-      const validTime = new Date(lastValid.last_valid_rain_at).getTime();
-      const ageSec = Math.floor((now - validTime) / 1000);
-      const isFresh = ageSec <= FRESHNESS_THRESHOLD_SEC;
 
-      if (isFresh && latest.rain_detected != null) {
+      if (lastValid.last_valid_rain != null && lastValid.last_valid_rain_at) {
+        const rainNum = Number(lastValid.last_valid_rain) ? 1 : 0;
+        const rainLabel = rainNum === 1 ? 'Rain Detected' : 'No Rain';
         return {
-          status: 'LIVE' as const,
-          isLive: true,
-          isRainDetected: Boolean(latest.rain_detected),
+          status: 'UNAVAILABLE' as const,
+          isLive: false,
+          isRainDetected: false,
+          rawValue: null,
+          value: null,
           rawAdc: latest.rain_raw_adc != null ? Number(latest.rain_raw_adc) : null,
-          lastKnown: null,
+          lastKnown: rainLabel,
           lastTimestamp: lastValid.last_valid_rain_at,
           lastTimestampRelative: formatRelativeTime(new Date(lastValid.last_valid_rain_at)),
-          ageSeconds: ageSec,
+          ageSeconds: Math.max(0, Math.floor((now - new Date(lastValid.last_valid_rain_at).getTime()) / 1000)),
         };
       }
 
       return {
-        status: 'OFFLINE' as const,
+        status: 'UNAVAILABLE' as const,
         isLive: false,
         isRainDetected: false,
+        rawValue: null,
+        value: null,
         rawAdc: null,
-        lastKnown: Boolean(lastValid.last_valid_rain) ? 'RAIN' : 'NO RAIN',
-        lastTimestamp: lastValid.last_valid_rain_at,
-        lastTimestampRelative: formatRelativeTime(new Date(lastValid.last_valid_rain_at)),
-        ageSeconds: ageSec,
+        lastKnown: null,
+        lastTimestamp: null,
+        lastTimestampRelative: 'Never',
+        ageSeconds: null,
       };
     })();
 
-    // 5. Soil Moisture - Soil moisture sensor (0 to 100 %)
+    // 5. Soil Moisture (0 to 100 % — preserve 0% strictly!)
     const soilMoistureStatus = (() => {
-      const base = evaluateSensorStatus(
+      const base = evaluateNumericSensor(
         latest.soil_moisture_pct,
         lastValid.last_valid_moisture,
         lastValid.last_valid_moisture_at,
@@ -210,47 +259,80 @@ export async function GET() {
       );
       return {
         ...base,
-        rawAdc: base.isLive && latest.soil_moisture_raw_adc != null ? Number(latest.soil_moisture_raw_adc) : null,
-        condition: base.isLive ? (latest.soil_condition || 'Optimal') : null,
+        rawAdc:
+          latest.soil_moisture_raw_adc != null
+            ? Number(latest.soil_moisture_raw_adc)
+            : lastValid.last_valid_moisture_adc != null
+            ? Number(lastValid.last_valid_moisture_adc)
+            : null,
+        condition:
+          latest.soil_condition != null
+            ? String(latest.soil_condition)
+            : lastValid.last_valid_soil_condition != null
+            ? String(lastValid.last_valid_soil_condition)
+            : null,
       };
     })();
 
-    // 6. pH of the Soil - pH sensor (disconnected - must strictly show NOT CONNECTED / OFFLINE)
+    // 6. pH Sensor (0 to 14 pH; faithfully handle ph_value: null + ph_status: "calibration_required")
     const phStatusObj = (() => {
-      if (latest.ph_value == null && latest.ph_raw_adc == null) {
+      const currentPhRawAdc = latest.ph_raw_adc != null ? Number(latest.ph_raw_adc) : null;
+      const currentPhStatusText = latest.ph_status != null ? String(latest.ph_status) : null;
+
+      if (latest.ph_value != null) {
+        const base = evaluateNumericSensor(
+          latest.ph_value,
+          lastValid.last_valid_ph,
+          lastValid.last_valid_ph_at,
+          (v) => v >= 0 && v <= 14
+        );
         return {
-          status: 'NOT_CONNECTED' as const,
-          isLive: false,
-          value: null,
-          rawAdc: null,
-          lastKnown: lastValid.last_valid_ph != null ? Number(lastValid.last_valid_ph) : null,
-          lastTimestamp: lastValid.last_valid_ph_at || null,
-          lastTimestampRelative: lastValid.last_valid_ph_at ? formatRelativeTime(new Date(lastValid.last_valid_ph_at)) : 'Never',
-          notes: 'Hardware pH probe disconnected / not installed',
+          ...base,
+          rawAdc: currentPhRawAdc,
+          phStatus: currentPhStatusText,
+          condition: currentPhStatusText,
+          notes: currentPhStatusText ? `pH status: ${currentPhStatusText}` : null,
         };
       }
 
-      const base = evaluateSensorStatus(
-        latest.ph_value,
-        lastValid.last_valid_ph,
-        lastValid.last_valid_ph_at,
-        (v) => v >= 0 && v <= 14
-      );
+      if (currentPhStatusText === 'calibration_required' || (latest.ph_value == null && currentPhRawAdc != null)) {
+        return {
+          status: connectionStatus === 'OFFLINE' ? ('OFFLINE' as const) : ('CALIBRATION_REQUIRED' as const),
+          isLive,
+          value: null,
+          rawAdc: currentPhRawAdc,
+          phStatus: currentPhStatusText || 'calibration_required',
+          condition: currentPhStatusText || 'calibration_required',
+          lastKnown: lastValid.last_valid_ph != null ? Number(lastValid.last_valid_ph) : null,
+          lastTimestamp: latest.created_at,
+          lastTimestampRelative: formatRelativeTime(new Date(latest.created_at)),
+          ageSeconds: elapsedSec,
+          notes: 'Calibration Required',
+        };
+      }
 
       return {
-        ...base,
-        rawAdc: base.isLive && latest.ph_raw_adc != null ? Number(latest.ph_raw_adc) : null,
-        condition: base.isLive ? (latest.ph_status || 'neutral') : null,
+        status: 'UNAVAILABLE' as const,
+        isLive: false,
+        value: null,
+        rawAdc: null,
+        phStatus: currentPhStatusText,
+        condition: currentPhStatusText,
+        lastKnown: lastValid.last_valid_ph != null ? Number(lastValid.last_valid_ph) : null,
+        lastTimestamp: lastValid.last_valid_ph_at || latest.created_at,
+        lastTimestampRelative: lastValid.last_valid_ph_at
+          ? formatRelativeTime(new Date(lastValid.last_valid_ph_at))
+          : 'Never',
+        ageSeconds: elapsedSec,
+        notes: 'Sensor Unavailable',
       };
     })();
 
-    // Format all 6 sensors
     const sensors = {
-      // 1. Temperature - DHT22
       temperature: {
         id: 'temperature',
-        name: 'Temperature — DHT22',
-        sensorModel: 'DHT22 Digital',
+        name: 'Air Temperature — DHT22',
+        sensorModel: 'DHT22 Digital (GPIO21)',
         value: dhtTempStatus.value,
         lastKnown: dhtTempStatus.lastKnown,
         lastTimestamp: dhtTempStatus.lastTimestamp,
@@ -259,11 +341,10 @@ export async function GET() {
         unit: '°C',
         isLive: dhtTempStatus.isLive,
       },
-      // 2. Humidity - DHT22
       humidity: {
         id: 'humidity',
-        name: 'Humidity — DHT22',
-        sensorModel: 'DHT22 Capacitive',
+        name: 'Air Humidity — DHT22',
+        sensorModel: 'DHT22 Capacitive (GPIO21)',
         value: dhtHumStatus.value,
         lastKnown: dhtHumStatus.lastKnown,
         lastTimestamp: dhtHumStatus.lastTimestamp,
@@ -272,11 +353,10 @@ export async function GET() {
         unit: '%',
         isLive: dhtHumStatus.isLive,
       },
-      // 3. Temperature in the Soil - DS18B20
       temperatureSoil: {
         id: 'temperatureSoil',
-        name: 'Temperature in the Soil',
-        sensorModel: 'DS18B20 1-Wire',
+        name: 'Probe Temperature — DS18B20',
+        sensorModel: 'DS18B20 1-Wire (GPIO4)',
         value: probeTempStatus.value,
         lastKnown: probeTempStatus.lastKnown,
         lastTimestamp: probeTempStatus.lastTimestamp,
@@ -285,14 +365,14 @@ export async function GET() {
         unit: '°C',
         isLive: probeTempStatus.isLive,
       },
-      // 4. Rain Detection - rain detector
       rainDetection: {
         id: 'rainDetection',
-        name: 'Rain Detection',
-        sensorModel: 'Precipitation Resistance & Comparator',
-        isRainDetected: rainStatus.isLive ? rainStatus.isRainDetected : false,
-        rawAdc: rainStatus.isLive ? rainStatus.rawAdc : null,
-        value: rainStatus.isLive ? (rainStatus.isRainDetected ? 'RAIN DETECTED' : 'NO RAIN') : null,
+        name: 'Rain Detection — FC-37',
+        sensorModel: 'FC-37 Rain Sensor (GPIO35)',
+        isRainDetected: rainStatus.isRainDetected,
+        rawValue: rainStatus.rawValue,
+        rawAdc: rainStatus.rawAdc,
+        value: rainStatus.value,
         lastKnown: rainStatus.lastKnown,
         lastTimestamp: rainStatus.lastTimestamp,
         lastTimestampRelative: rainStatus.lastTimestampRelative,
@@ -300,12 +380,11 @@ export async function GET() {
         unit: '',
         isLive: rainStatus.isLive,
       },
-      // 5. Soil Moisture - soil moisture sensor
       soilMoisture: {
         id: 'soilMoisture',
         name: 'Soil Moisture',
-        sensorModel: 'Capacitive VWC v1.2',
-        value: soilMoistureStatus.isLive ? soilMoistureStatus.value : null,
+        sensorModel: 'Capacitive Soil Sensor (GPIO34)',
+        value: soilMoistureStatus.value,
         rawAdc: soilMoistureStatus.rawAdc,
         condition: soilMoistureStatus.condition,
         lastKnown: soilMoistureStatus.lastKnown,
@@ -315,13 +394,14 @@ export async function GET() {
         unit: '%',
         isLive: soilMoistureStatus.isLive,
       },
-      // 6. pH of the Soil - pH sensor
       phSoil: {
         id: 'phSoil',
-        name: 'pH of the Soil',
-        sensorModel: 'Electrochemical pH Probe',
-        value: phStatusObj.isLive ? phStatusObj.value : null,
+        name: 'Soil pH',
+        sensorModel: 'Analog pH Probe (GPIO32)',
+        value: phStatusObj.value,
         rawAdc: phStatusObj.rawAdc,
+        phStatus: phStatusObj.phStatus,
+        condition: phStatusObj.condition,
         lastKnown: phStatusObj.lastKnown,
         lastTimestamp: phStatusObj.lastTimestamp,
         lastTimestampRelative: phStatusObj.lastTimestampRelative,
@@ -330,12 +410,15 @@ export async function GET() {
         isLive: phStatusObj.isLive,
         notes: phStatusObj.notes,
       },
-
-      // Backward-compatibility aliases for existing components
+      // Normalized direct-field aliases used by farmer dashboard & crop-monitoring widgets
+      dht22Temp: dhtTempStatus.value,
+      dht22Humidity: dhtHumStatus.value,
+      probeTemp: probeTempStatus.value,
+      rainSensor: rainStatus.rawValue,
       dht22: {
         name: 'DHT22 Environmental Sensor',
-        tempC: dhtTempStatus.isLive ? dhtTempStatus.value : null,
-        humidityPct: dhtHumStatus.isLive ? dhtHumStatus.value : null,
+        tempC: dhtTempStatus.value,
+        humidityPct: dhtHumStatus.value,
         status: dhtTempStatus.status,
         unitTemp: '°C',
         unitHum: '%',
@@ -343,23 +426,25 @@ export async function GET() {
         humLastKnown: dhtHumStatus.lastKnown,
       },
       temperatureProbe: {
-        name: 'Temperature in the Soil',
-        tempC: probeTempStatus.isLive ? probeTempStatus.value : null,
+        name: 'DS18B20 Probe Temperature',
+        tempC: probeTempStatus.value,
         status: probeTempStatus.status,
         unit: '°C',
         lastKnown: probeTempStatus.lastKnown,
       },
       rainDetector: {
-        name: 'Rain Detection',
-        isRainDetected: rainStatus.isLive ? rainStatus.isRainDetected : false,
-        rawAdc: rainStatus.isLive ? rainStatus.rawAdc : null,
+        name: 'FC-37 Rain Detection',
+        isRainDetected: rainStatus.isRainDetected,
+        rawValue: rainStatus.rawValue,
+        rawAdc: rainStatus.rawAdc,
         status: rainStatus.status,
         unit: 'ADC (0-4095)',
         lastKnown: rainStatus.lastKnown,
       },
       phSensor: {
-        name: 'pH of the Soil',
-        phValue: phStatusObj.isLive ? phStatusObj.value : null,
+        name: 'Soil pH Sensor',
+        phValue: phStatusObj.value,
+        phStatus: phStatusObj.phStatus,
         rawAdc: phStatusObj.rawAdc,
         status: phStatusObj.status,
         unit: 'pH',
@@ -367,59 +452,62 @@ export async function GET() {
       },
     };
 
-    const connectedSensorsCount = Object.values({
+    const connectedSensorsCount = [
       dhtTempStatus,
       dhtHumStatus,
       probeTempStatus,
       rainStatus,
       soilMoistureStatus,
       phStatusObj,
-    }).filter((s) => s.isLive).length;
+    ].filter((s) => s.status === 'LIVE').length;
 
     return NextResponse.json(
       {
         success: true,
+        recordId: latest.id,
         deviceId: latest.device_id,
         deviceName: latest.device_name,
+        firmwareVersion: latest.firmware_version ?? null,
+        uptimeMs: latest.uptime_ms != null ? Number(latest.uptime_ms) : null,
         connectionStatus,
-        connectionMode: latest.connection_mode || 'WIFI_HTTP',
+        isStale,
+        connectionMode: latest.connection_mode ?? 'WIFI_HTTP',
         isLiveHardware: isLive,
-        dataSource: isLive
-          ? (latest.connection_mode === 'WIFI_HTTP'
+        dataSource:
+          connectionStatus === 'ONLINE'
+            ? latest.connection_mode === 'WIFI_HTTP'
               ? 'ESP32 Physical Hardware via Wi-Fi HTTP'
-              : 'ESP32 Physical Hardware via USB Serial')
-          : connectionStatus === 'STALE'
-          ? 'Stale Hardware Telemetry (Awaiting recent packet)'
-          : 'Hardware Offline',
+              : `ESP32 Physical Hardware (${latest.connection_mode})`
+            : connectionStatus === 'DELAYED'
+            ? 'Delayed Hardware Telemetry (Last Received Preserved)'
+            : 'Hardware Offline (Last Received Preserved as Stale)',
         lastUpdated: latest.created_at,
+        lastReceivedTime: latest.created_at,
         lastUpdatedRelative: formatRelativeTime(new Date(latest.created_at)),
         elapsedSeconds: elapsedSec,
-        batteryPct: Number(latest.battery_pct || 98.0),
-        signalRssi: Number(latest.signal_rssi || -60),
+        batteryPct: latest.battery_pct != null ? Number(latest.battery_pct) : null,
+        signalRssi: latest.signal_rssi != null ? Number(latest.signal_rssi) : null,
         sensors,
         connectedSensorsCount,
         totalSensorsCount: 6,
+        availableDevices,
         diagnostics: telemetryTracker.getDiagnostics(),
       },
-      {
-        headers: {
-          'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
-        },
-      }
+      { headers: NO_CACHE_HEADERS }
     );
   } catch (error: any) {
     console.error('Error fetching live IoT telemetry:', error);
     return NextResponse.json(
       { success: false, error: error.message || 'Database error' },
-      { status: 500 }
+      { status: 500, headers: NO_CACHE_HEADERS }
     );
   }
 }
 
 function formatRelativeTime(date: Date): string {
-  const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
+  const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
   if (diffSec < 5) return 'Just now';
-  if (diffSec < 60) return `${diffSec} seconds ago`;
+  if (diffSec < 60) return `${diffSec}s ago`;
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return `${diffMin} min${diffMin > 1 ? 's' : ''} ago`;
   const diffHours = Math.floor(diffMin / 60);

@@ -8,10 +8,8 @@ import {
   Building2,
   Layers,
   Sprout,
-  Droplets,
   Cpu,
   Activity,
-  CloudSun,
   FlaskConical,
   Bot,
   HeartPulse,
@@ -52,7 +50,6 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: 'Fields', href: '/fields', icon: Layers },
       { label: 'Crops', href: '/crops', icon: Sprout },
-      { label: 'Smart Irrigation', href: '/irrigation', icon: Droplets, badge: 'AI Auto' },
       { label: 'Harvest', href: '/harvest', icon: Wheat },
     ],
   },
@@ -62,7 +59,6 @@ const NAV_SECTIONS: NavSection[] = [
       { label: 'IoT Devices', href: '/iot', icon: Cpu, badge: '24' },
       { label: 'Live Sensors', href: '/sensors', icon: Activity },
       { label: 'Soil Health', href: '/soil', icon: FlaskConical },
-      { label: 'Weather', href: '/weather', icon: CloudSun },
     ],
   },
   {

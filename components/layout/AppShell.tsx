@@ -7,13 +7,10 @@ import BuyerBottomNav from './BuyerBottomNav';
 import FarmerNavbar from './FarmerNavbar';
 import FarmerBottomNav from './FarmerBottomNav';
 import FarmerSidebar from './FarmerSidebar';
-import AdminHeader from './AdminHeader';
-import AdminSidebar from './AdminSidebar';
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [farmerMobileOpen, setFarmerMobileOpen] = useState(false);
-  const [adminMobileOpen, setAdminMobileOpen] = useState(false);
 
   // 1. Auth routes: clean full-page experience
   const isAuthRoute =
@@ -28,20 +25,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return <main className="min-h-screen bg-slate-50">{children}</main>;
   }
 
-  // 2. Admin routes
+  // 2. Admin routes: rendered via dedicated Super Admin layout & /admin/login
   const isAdminRoute = pathname.startsWith('/admin');
   if (isAdminRoute) {
-    return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-        <AdminHeader onMenuToggle={() => setAdminMobileOpen(true)} />
-        <div className="flex-1 flex">
-          <AdminSidebar mobileOpen={adminMobileOpen} setMobileOpen={setAdminMobileOpen} />
-          <main className="flex-1 min-w-0 lg:pl-64 p-4 sm:p-6 max-w-7xl w-full mx-auto">
-            {children}
-          </main>
-        </div>
-      </div>
-    );
+    return <>{children}</>;
   }
 
   // 3. Farmer routes (including existing smart agriculture operational pages)
@@ -52,11 +39,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     pathname === '/fields' ||
     pathname === '/farms' ||
     pathname.startsWith('/farms/') ||
-    pathname === '/irrigation' ||
     pathname === '/iot' ||
     pathname.startsWith('/iot/') ||
     pathname === '/sensors' ||
-    pathname === '/weather' ||
     pathname === '/ai' ||
     pathname === '/disease' ||
     pathname === '/crop-health' ||

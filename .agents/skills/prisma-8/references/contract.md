@@ -3,7 +3,9 @@
 
 > **Edit your data contract. Prisma handles the rest.**
 
-The data contract is the single source of truth for your data layer. You edit a contract source — `contract.prisma` (PSL, the canonical surface) or `contract.ts` (TypeScript builder) — and the framework derives types, migrations, and runtime configuration from it. The three-step user model:
+The data contract is the single source of truth for your data layer. You edit a contract source — `contract.prisma` (PSL, the canonical surface) or `contract.ts` (TypeScript builder) — and the framework derives types, migrations, and runtime configuration from it. The three-step user model:i8
+
+
 
 1. **You edit your data contract.**
 2. **The system plans the migrations for you.** (`references/migrations.md`)

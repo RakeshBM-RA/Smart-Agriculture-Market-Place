@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Truck,
@@ -13,63 +13,65 @@ import {
   Plus,
   ArrowRight,
   Package,
+  RefreshCw,
 } from 'lucide-react';
-import { useMarketplace } from '@/lib/context/MarketplaceContext';
+import { useTranslation } from '@/lib/locales/translate';
 
 export default function FarmerDeliveryPage() {
-  const { orders } = useMarketplace();
+  const { t: tt } = useTranslation();
 
+  const [orders, setOrders] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [pickupRequestedToast, setPickupRequestedToast] = useState(false);
 
-  const DISPATCH_BATCHES = [
-    {
-      id: 'batch-401',
-      orderNumber: 'SAM-2026-8942',
-      buyer: 'Aakash Verma',
-      buyerDestination: 'Bengaluru, Karnataka (560103)',
-      partner: 'AgroLogistics Cold Chain',
-      vehicleNo: 'KA-05-EX-4412',
-      driverPhone: '+91 99001 22334',
-      crates: '2 Eco-crates (10 kg produce)',
-      status: 'IN_TRANSIT',
-      estimatedArrival: 'Tomorrow 02:00 PM',
-      pickupTime: 'Today 07:30 AM',
-    },
-    {
-      id: 'batch-402',
-      orderNumber: 'SAM-2026-9104',
-      buyer: 'Priya Sundaram',
-      buyerDestination: 'Mysuru, Karnataka (570001)',
-      partner: 'E-Kisan Direct Express',
-      vehicleNo: 'KA-09-MA-1188',
-      driverPhone: '+91 94481 77665',
-      crates: '1 Insulated box (5 kg)',
-      status: 'PICKUP_SCHEDULED',
-      estimatedArrival: 'Today 06:30 PM',
-      pickupTime: 'Today 04:00 PM',
-    },
-  ];
+  useEffect(() => {
+    async function loadDispatches() {
+      try {
+        const res = await fetch('/api/farmer/orders');
+        if (res.ok) {
+          const json = await res.json();
+          if (json.data) setOrders(json.data);
+        }
+      } catch (err) {
+        console.error('Error fetching dispatches:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadDispatches();
+  }, []);
 
   const handleRequestNewPickup = () => {
     setPickupRequestedToast(true);
-    setTimeout(() => setPickupRequestedToast(false), 3000);
+    setTimeout(() => setPickupRequestedToast(false), 3500);
   };
 
+  const inTransitCount = orders.filter((o) => o.status === 'shipped').length;
+  const pendingPickupCount = orders.filter((o) => o.status === 'confirmed').length;
+  const deliveredCount = orders.filter((o) => o.status === 'delivered').length;
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-6 min-h-screen bg-gradient-to-br from-emerald-50/70 via-sky-50/30 to-slate-50 p-4 sm:p-6 lg:p-8 rounded-3xl border border-emerald-100/60 shadow-xs">
+      {/* Top Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-200/60 bg-white/80 backdrop-blur-md p-5 rounded-2xl shadow-xs">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Delivery & Logistics Fleet
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-mono font-bold text-sky-900 bg-sky-100 px-3 py-1 rounded-full flex items-center gap-1.5 border border-sky-200">
+              <Truck className="w-3.5 h-3.5 text-sky-600" />
+              <span>Direct Cold-Chain & Farm-Gate Logistics Hub</span>
+            </span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-1">
+            Logistics & Produce Dispatch
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Coordinate farm-gate courier pickups, cold-chain trucks, and track buyer doorstep transit.
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Coordinate farm-gate courier pickups, cold-chain transport, and live buyer delivery tracking.
           </p>
         </div>
 
         <button
           onClick={handleRequestNewPickup}
-          className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition-all hover:scale-105"
+          className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-700/20 flex items-center gap-2 transition-all hover:scale-[1.02]"
         >
           <Plus className="w-4 h-4" />
           <span>Request Courier Pickup</span>
@@ -77,100 +79,164 @@ export default function FarmerDeliveryPage() {
       </div>
 
       {pickupRequestedToast && (
-        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 animate-in fade-in">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          <span>AgroLogistics dispatch requested! A cold-chain vehicle is being assigned to Mandya Hub.</span>
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-2 animate-in fade-in">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>AgroLogistics Direct Farm Transit vehicle requested! Assigned to Mandya Dispatch Zone.</span>
         </div>
       )}
 
-      {/* Logistics Overview Metrics */}
+      {/* Metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-        <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-1">
-          <span className="text-[10px] font-mono uppercase text-slate-400 font-bold">Active In Transit</span>
-          <div className="text-2xl font-black text-slate-900 font-mono">1 Batch</div>
-          <span className="text-emerald-700 font-semibold">Cold-chain monitored</span>
+        <div className="p-5 rounded-2xl bg-white border border-purple-200 shadow-xs">
+          <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">
+            In Transit
+          </span>
+          <div className="text-2xl sm:text-3xl font-black text-purple-900 font-mono mt-1">
+            {inTransitCount} Batches
+          </div>
+          <span className="text-purple-700 font-semibold block mt-1">On delivery vehicle</span>
         </div>
 
-        <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-1">
-          <span className="text-[10px] font-mono uppercase text-slate-400 font-bold">Pickups Pending</span>
-          <div className="text-2xl font-black text-amber-600 font-mono">1 Scheduled</div>
-          <span className="text-slate-500">Arriving today by 4 PM</span>
+        <div className="p-5 rounded-2xl bg-white border border-amber-200 shadow-xs">
+          <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">
+            Pickups Scheduled
+          </span>
+          <div className="text-2xl sm:text-3xl font-black text-amber-700 font-mono mt-1">
+            {pendingPickupCount} Orders
+          </div>
+          <span className="text-amber-800 font-semibold block mt-1">Confirmed by farmer</span>
         </div>
 
-        <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-1">
-          <span className="text-[10px] font-mono uppercase text-slate-400 font-bold">Delivery Success</span>
-          <div className="text-2xl font-black text-emerald-800 font-mono">99.2%</div>
-          <span className="text-emerald-700 font-semibold">Zero transit spoilage</span>
+        <div className="p-5 rounded-2xl bg-white border border-emerald-200 shadow-xs">
+          <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">
+            Delivered
+          </span>
+          <div className="text-2xl sm:text-3xl font-black text-emerald-800 font-mono mt-1">
+            {deliveredCount} Orders
+          </div>
+          <span className="text-emerald-700 font-semibold block mt-1">Buyer received</span>
         </div>
 
-        <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-1">
-          <span className="text-[10px] font-mono uppercase text-slate-400 font-bold">Avg Gate-to-Door</span>
-          <div className="text-2xl font-black text-slate-900 font-mono">18 Hours</div>
-          <span className="text-slate-500">Fast harvest routing</span>
+        <div className="p-5 rounded-2xl bg-white border border-sky-200 shadow-xs">
+          <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">
+            Cold-Chain Partner
+          </span>
+          <div className="text-sm font-black text-slate-900 mt-2">
+            AgroLogistics Direct
+          </div>
+          <span className="text-slate-500 text-[11px] block mt-0.5">Zero Spoilage Guarantee</span>
         </div>
       </div>
 
-      {/* Dispatches List */}
+      {/* Active Batches List */}
       <div className="space-y-4">
-        <h2 className="text-base font-extrabold text-slate-900">Current Logistics Shipments</h2>
+        <h2 className="font-extrabold text-base text-slate-900">
+          Dispatched & Scheduled Delivery Orders
+        </h2>
 
-        <div className="space-y-4">
-          {DISPATCH_BATCHES.map((b) => (
-            <div
-              key={b.id}
-              className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-4"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
-                    <Truck className="w-5 h-5" />
+        {orders.length === 0 ? (
+          <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 text-xs text-slate-400">
+            No active dispatches found. Orders will appear here automatically upon confirmation.
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {orders.map((ord) => (
+              <div
+                key={ord.id}
+                className="p-6 rounded-3xl bg-white border border-emerald-200/80 shadow-xs space-y-4"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-2xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
+                      <Truck className="w-5 h-5 text-sky-600" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-extrabold text-sm text-slate-900">
+                          Order #{ord.orderNumber}
+                        </span>
+                        <span className="text-[10px] font-mono uppercase bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded">
+                          {ord.courierPartner || 'AgroLogistics Direct'}
+                        </span>
+                      </div>
+                      <span className="text-xs text-slate-500">Buyer: {ord.buyerName}</span>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="font-extrabold text-sm text-slate-900">
-                      {b.partner} • {b.vehicleNo}
-                    </h3>
-                    <span className="text-xs text-slate-500 font-mono">
-                      Order: <strong>{b.orderNumber}</strong> ({b.crates})
+
+                  <span
+                    className={`text-[10px] font-mono font-bold px-3 py-1 rounded-full uppercase ${
+                      ord.status === 'delivered'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : ord.status === 'shipped'
+                        ? 'bg-purple-100 text-purple-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    STATUS: {ord.status}
+                  </span>
+                </div>
+
+                {/* Details Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div className="p-3 bg-slate-50 rounded-2xl">
+                    <span className="text-slate-400 block text-[10px] uppercase font-mono font-bold">
+                      Destination Address
+                    </span>
+                    <span className="font-bold text-slate-900 mt-1 block">
+                      {ord.deliveryAddress?.city || 'Bengaluru'}, {ord.deliveryAddress?.state || 'Karnataka'}
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      {ord.deliveryAddress?.addressLine}
+                    </span>
+                  </div>
+
+                  <div className="p-3 bg-slate-50 rounded-2xl">
+                    <span className="text-slate-400 block text-[10px] uppercase font-mono font-bold">
+                      Produce Items
+                    </span>
+                    <span className="font-bold text-slate-900 mt-1 block">
+                      {(ord.items || []).map((i: any) => `${i.productName} (${i.quantity} ${i.unit})`).join(', ') || 'Agricultural Produce'}
+                    </span>
+                    <span className="text-[11px] text-emerald-800 font-bold font-mono">
+                      Order Value: ₹{ord.totalAmount}
+                    </span>
+                  </div>
+
+                  <div className="p-3 bg-slate-50 rounded-2xl">
+                    <span className="text-slate-400 block text-[10px] uppercase font-mono font-bold">
+                      Courier Tracking
+                    </span>
+                    <span className="font-bold text-slate-900 mt-1 block">
+                      {ord.status === 'delivered'
+                        ? 'Delivered to Doorstep'
+                        : ord.status === 'shipped'
+                        ? 'On Route to Hub'
+                        : 'Awaiting Farm Pickup'}
+                    </span>
+                    <span className="text-[11px] text-slate-500 font-mono">
+                      {ord.buyerPhone ? `Contact: ${ord.buyerPhone}` : 'Verified Transit'}
                     </span>
                   </div>
                 </div>
 
-                <div>
-                  <span
-                    className={`text-[10px] font-mono font-bold px-3 py-1 rounded-full ${
-                      b.status === 'IN_TRANSIT'
-                        ? 'bg-cyan-100 text-cyan-800'
-                        : 'bg-amber-100 text-amber-800'
-                    }`}
+                {/* Tracking Steps */}
+                <div className="pt-2 flex items-center justify-between text-xs text-slate-500 border-t border-slate-100">
+                  <div className="flex items-center gap-1.5 text-emerald-800 font-semibold text-[11px]">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                    <span>Cold-chain temperature maintained at 12°C</span>
+                  </div>
+                  <Link
+                    href={`/farmer/orders`}
+                    className="font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
                   >
-                    {b.status.replace(/_/g, ' ')}
-                  </span>
+                    <span>View Order Details</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
               </div>
-
-              {/* Destination & Timing Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="p-3 bg-slate-50 rounded-2xl space-y-0.5">
-                  <span className="text-slate-400 text-[10px] uppercase font-mono font-bold">Buyer & Destination</span>
-                  <div className="font-bold text-slate-900">{b.buyer}</div>
-                  <p className="text-[11px] text-slate-500">{b.buyerDestination}</p>
-                </div>
-
-                <div className="p-3 bg-slate-50 rounded-2xl space-y-0.5">
-                  <span className="text-slate-400 text-[10px] uppercase font-mono font-bold">Driver / Dispatch Contact</span>
-                  <div className="font-bold text-slate-900">{b.driverPhone}</div>
-                  <p className="text-[11px] text-slate-500">Consolidation Gate 2</p>
-                </div>
-
-                <div className="p-3 bg-slate-50 rounded-2xl space-y-0.5">
-                  <span className="text-slate-400 text-[10px] uppercase font-mono font-bold">Estimated Handover</span>
-                  <div className="font-bold text-emerald-800">{b.estimatedArrival}</div>
-                  <p className="text-[11px] text-slate-500">Gate Picked: {b.pickupTime}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

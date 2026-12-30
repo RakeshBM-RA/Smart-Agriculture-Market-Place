@@ -1,0 +1,19 @@
+﻿
+> smart-agriculture@0.1.0 dev
+> next dev -p 3001 -H 127.0.0.1
+
+[1m[38;2;173;127;168m▲ Next.js 16.3.4[39m[22m (Turbopack)
+- Local:         http://127.0.0.1:3001
+- Network:       http://127.0.0.1:3001
+- Environments: .env.local, .env
+[32m[1m✓[22m[39m Ready in 1212ms
+[32m[1m✓[22m[39m Running next.config.ts took 268ms
+
+ GET / [34m307[39m in 2.0s[2m (next.js: 1702ms, application-code: 333ms)[22m
+ GET /login [32m200[39m in 118ms[2m (next.js: 46ms, application-code: 72ms)[22m
+ GET / [34m307[39m in 109ms[2m (next.js: 14ms, application-code: 96ms)[22m
+ GET /login [32m200[39m in 105ms[2m (next.js: 16ms, application-code: 88ms)[22m
+ GET / [34m307[39m in 128ms[2m (next.js: 13ms, application-code: 115ms)[22m
+ GET /login [32m200[39m in 87ms[2m (next.js: 14ms, application-code: 73ms)[22m
+ GET /api/iot/live [32m200[39m in 261ms[2m (next.js: 172ms, application-code: 89ms)[22m
+ GET / [34m307[39m in 64ms[2m (next.js: 17ms, application-code: 47ms)[22m

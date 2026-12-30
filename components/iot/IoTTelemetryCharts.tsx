@@ -34,11 +34,13 @@ interface TelemetryPoint {
   dht22Temp: number | null;
   dht22Humidity: number | null;
   probeTemp: number | null;
-  rainDetected: number;
+  rainDetected: number | null;
   rainRawAdc: number | null;
   phValue: number | null;
+  phRawAdc?: number | null;
   phStatus: string | null;
   soilMoisture: number | null;
+  soilMoistureRawAdc?: number | null;
   soilCondition: string | null;
   isLiveHardware: boolean;
 }
@@ -91,7 +93,12 @@ export default function IoTTelemetryCharts({
   };
 
   const hasData = data && data.length > 0;
-  const hasValidPhData = data && data.some((d) => d.phValue != null);
+  const hasValidTempData = hasData && data.some((d) => d.dht22Temp != null);
+  const hasValidHumData = hasData && data.some((d) => d.dht22Humidity != null);
+  const hasValidProbeData = hasData && data.some((d) => d.probeTemp != null);
+  const hasValidRainData = hasData && data.some((d) => d.rainDetected != null || d.rainRawAdc != null);
+  const hasValidMoistureData = hasData && data.some((d) => d.soilMoisture != null);
+  const hasValidPhData = hasData && data.some((d) => d.phValue != null);
 
   return (
     <div className="space-y-6">
@@ -243,31 +250,39 @@ export default function IoTTelemetryCharts({
             </div>
           </div>
 
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="dhtTempGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="time" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#d97706" fontSize={11} unit="°C" domain={['auto', 'auto']} tickLine={false} />
-                <Tooltip content={<CustomTooltip />} />
-                <Area
-                  type="monotone"
-                  dataKey="dht22Temp"
-                  name="Temperature"
-                  unit="°C"
-                  stroke="#f59e0b"
-                  strokeWidth={2.5}
-                  fill="url(#dhtTempGrad)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+          {!hasValidTempData ? (
+            <div className="h-64 w-full flex flex-col items-center justify-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 p-6 text-center">
+              <Thermometer className="w-8 h-8 text-slate-300 mb-2" />
+              <p className="text-xs font-bold text-slate-600">No DHT22 Air Temperature history in this time range.</p>
+            </div>
+          ) : (
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="dhtTempGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="time" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                  <YAxis stroke="#d97706" fontSize={11} unit="°C" domain={['auto', 'auto']} tickLine={false} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Area
+                    type="monotone"
+                    dataKey="dht22Temp"
+                    name="Temperature"
+                    unit="°C"
+                    stroke="#f59e0b"
+                    strokeWidth={2.5}
+                    fill="url(#dhtTempGrad)"
+                    connectNulls={false}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
       )}
 
@@ -294,31 +309,39 @@ export default function IoTTelemetryCharts({
             </div>
           </div>
 
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="dhtHumGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="time" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#0891b2" fontSize={11} unit="%" domain={[0, 100]} tickLine={false} />
-                <Tooltip content={<CustomTooltip />} />
-                <Area
-                  type="monotone"
-                  dataKey="dht22Humidity"
-                  name="Humidity"
-                  unit="%"
-                  stroke="#06b6d4"
-                  strokeWidth={2.5}
-                  fill="url(#dhtHumGrad)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+          {!hasValidHumData ? (
+            <div className="h-64 w-full flex flex-col items-center justify-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 p-6 text-center">
+              <Droplets className="w-8 h-8 text-slate-300 mb-2" />
+              <p className="text-xs font-bold text-slate-600">No DHT22 Humidity history in this time range.</p>
+            </div>
+          ) : (
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="dhtHumGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="time" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                  <YAxis stroke="#0891b2" fontSize={11} unit="%" domain={[0, 100]} tickLine={false} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Area
+                    type="monotone"
+                    dataKey="dht22Humidity"
+                    name="Humidity"
+                    unit="%"
+                    stroke="#06b6d4"
+                    strokeWidth={2.5}
+                    fill="url(#dhtHumGrad)"
+                    connectNulls={false}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
       )}
 
@@ -330,43 +353,51 @@ export default function IoTTelemetryCharts({
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-teal-500" />
                 <h3 className="text-base font-black text-slate-900 tracking-tight">
-                  3. Temperature in the Soil (DS18B20 1-Wire)
+                  3. Probe Temperature (DS18B20 1-Wire)
                 </h3>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Sub-surface soil / root zone liquid core temperature trend line
+                Sub-surface DS18B20 probe temperature trend line
               </p>
             </div>
             <div className="text-xs font-mono font-bold text-teal-700 bg-teal-50 px-3 py-1 rounded-xl">
-              1-Wire Digital Bus • ±0.5°C Precision
+              1-Wire Digital Bus • GPIO4
             </div>
           </div>
 
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="probeGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0d9488" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#0d9488" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="time" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#0f766e" fontSize={11} unit="°C" domain={['auto', 'auto']} tickLine={false} />
-                <Tooltip content={<CustomTooltip />} />
-                <Area
-                  type="monotone"
-                  dataKey="probeTemp"
-                  name="Soil Temp"
-                  unit="°C"
-                  stroke="#0d9488"
-                  strokeWidth={2.5}
-                  fill="url(#probeGrad)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+          {!hasValidProbeData ? (
+            <div className="h-60 w-full flex flex-col items-center justify-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 p-6 text-center">
+              <Gauge className="w-8 h-8 text-slate-300 mb-2" />
+              <p className="text-xs font-bold text-slate-600">Probe Temperature Unavailable in this window (DS18B20 readings are null).</p>
+            </div>
+          ) : (
+            <div className="h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="probeGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#0d9488" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#0d9488" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="time" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                  <YAxis stroke="#0f766e" fontSize={11} unit="°C" domain={['auto', 'auto']} tickLine={false} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Area
+                    type="monotone"
+                    dataKey="probeTemp"
+                    name="Probe Temp"
+                    unit="°C"
+                    stroke="#0d9488"
+                    strokeWidth={2.5}
+                    fill="url(#probeGrad)"
+                    connectNulls={false}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
       )}
 
@@ -382,29 +413,36 @@ export default function IoTTelemetryCharts({
                 </h3>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Digital rain trigger events (1 = Rain Detected, 0 = Dry) & raw analog conductivity ADC
+                Digital rain trigger (1 = Rain Detected, 0 = No Rain) & raw FC-37 ADC
               </p>
             </div>
             <div className="flex items-center gap-3 text-xs font-mono font-bold">
-              <span className="text-blue-600">Rain Events (0/1)</span>
+              <span className="text-blue-600">Rain (0/1)</span>
               <span className="text-slate-400">|</span>
-              <span className="text-indigo-600">Raw ADC (Lower = Wet)</span>
+              <span className="text-indigo-600">Raw ADC (0-4095)</span>
             </div>
           </div>
 
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="time" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis yAxisId="det" stroke="#2563eb" fontSize={11} domain={[0, 1]} ticks={[0, 1]} tickLine={false} />
-                <YAxis yAxisId="raw" orientation="right" stroke="#4f46e5" fontSize={11} domain={[0, 4095]} tickLine={false} />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar yAxisId="det" dataKey="rainDetected" name="Rain Detected" fill="#3b82f6" radius={[4, 4, 0, 0]} maxBarSize={16} />
-                <Line yAxisId="raw" type="monotone" dataKey="rainRawAdc" name="Rain Raw ADC" stroke="#6366f1" strokeWidth={1.5} dot={false} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          {!hasValidRainData ? (
+            <div className="h-60 w-full flex flex-col items-center justify-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 p-6 text-center">
+              <CloudRain className="w-8 h-8 text-slate-300 mb-2" />
+              <p className="text-xs font-bold text-slate-600">No Rain sensor readings in this time range.</p>
+            </div>
+          ) : (
+            <div className="h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="time" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                  <YAxis yAxisId="det" stroke="#2563eb" fontSize={11} domain={[0, 1]} ticks={[0, 1]} tickLine={false} />
+                  <YAxis yAxisId="raw" orientation="right" stroke="#4f46e5" fontSize={11} domain={[0, 4095]} tickLine={false} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Bar yAxisId="det" dataKey="rainDetected" name="Rain Detected" fill="#3b82f6" radius={[4, 4, 0, 0]} maxBarSize={16} />
+                  <Line yAxisId="raw" type="monotone" dataKey="rainRawAdc" name="Rain Raw ADC" stroke="#6366f1" strokeWidth={1.5} dot={false} connectNulls={false} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
       )}
 
@@ -433,12 +471,12 @@ export default function IoTTelemetryCharts({
           {!hasValidPhData ? (
             <div className="h-60 w-full flex flex-col items-center justify-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 p-6 text-center">
               <FlaskConical className="w-10 h-10 text-slate-300 mb-2 stroke-[1.5]" />
-              <h4 className="text-sm font-bold text-slate-700">pH Sensor Not Connected</h4>
+              <h4 className="text-sm font-bold text-slate-700">Calibrated pH History Unavailable</h4>
               <p className="text-xs text-slate-500 max-w-sm mt-1">
-                The hardware pH probe is not connected yet. No fabricated pH values or mock points are graphed. Real data points will appear as soon as the sensor is plugged in.
+                No calibrated pH measurements (`ph_value`) exist in this window. Calibration Required or sensor disconnected; no fabricated points are plotted.
               </p>
-              <span className="mt-3 px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-slate-200 text-slate-700">
-                OFFLINE / NOT CONNECTED
+              <span className="mt-3 px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-100 text-amber-800">
+                CALIBRATION REQUIRED / NO VALID PH DATA
               </span>
             </div>
           ) : (
@@ -453,7 +491,7 @@ export default function IoTTelemetryCharts({
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                   <XAxis dataKey="time" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                  <YAxis stroke="#059669" fontSize={11} unit=" pH" domain={[5.0, 9.0]} ticks={[5.5, 6.5, 7.0, 7.5, 8.5]} tickLine={false} />
+                  <YAxis stroke="#059669" fontSize={11} unit=" pH" domain={[0, 14]} tickLine={false} />
                   <Tooltip content={<CustomTooltip />} />
                   
                   {/* Reference Zones */}
@@ -468,6 +506,7 @@ export default function IoTTelemetryCharts({
                     stroke="#10b981"
                     strokeWidth={2.5}
                     fill="url(#phGrad)"
+                    connectNulls={false}
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -498,37 +537,45 @@ export default function IoTTelemetryCharts({
             </div>
           </div>
 
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="moistGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="time" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#0891b2" fontSize={11} unit="%" domain={[0, 100]} tickLine={false} />
-                <Tooltip content={<CustomTooltip />} />
+          {!hasValidMoistureData ? (
+            <div className="h-64 w-full flex flex-col items-center justify-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 p-6 text-center">
+              <Droplets className="w-8 h-8 text-slate-300 mb-2" />
+              <p className="text-xs font-bold text-slate-600">No Soil Moisture readings in this time range.</p>
+            </div>
+          ) : (
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="moistGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="time" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                  <YAxis stroke="#0891b2" fontSize={11} unit="%" domain={[0, 100]} tickLine={false} />
+                  <Tooltip content={<CustomTooltip />} />
 
-                {/* Target Band */}
-                <ReferenceArea y1={45} y2={70} fill="#10b981" fillOpacity={0.12} stroke="#10b981" strokeDasharray="3 3" />
-                <ReferenceLine y={45} stroke="#f59e0b" strokeDasharray="4 4" label={{ value: 'Low Threshold (45%)', fill: '#f59e0b', fontSize: 10 }} />
-                <ReferenceLine y={30} stroke="#ef4444" strokeDasharray="4 4" label={{ value: 'Critical Dry (30%)', fill: '#ef4444', fontSize: 10 }} />
+                  {/* Target Band */}
+                  <ReferenceArea y1={45} y2={70} fill="#10b981" fillOpacity={0.12} stroke="#10b981" strokeDasharray="3 3" />
+                  <ReferenceLine y={45} stroke="#f59e0b" strokeDasharray="4 4" label={{ value: 'Low Threshold (45%)', fill: '#f59e0b', fontSize: 10 }} />
+                  <ReferenceLine y={30} stroke="#ef4444" strokeDasharray="4 4" label={{ value: 'Critical Dry (30%)', fill: '#ef4444', fontSize: 10 }} />
 
-                <Area
-                  type="monotone"
-                  dataKey="soilMoisture"
-                  name="Soil Moisture"
-                  unit="%"
-                  stroke="#0891b2"
-                  strokeWidth={2.5}
-                  fill="url(#moistGrad)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+                  <Area
+                    type="monotone"
+                    dataKey="soilMoisture"
+                    name="Soil Moisture"
+                    unit="%"
+                    stroke="#0891b2"
+                    strokeWidth={2.5}
+                    fill="url(#moistGrad)"
+                    connectNulls={false}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
       )}
     </div>

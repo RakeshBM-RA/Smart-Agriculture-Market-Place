@@ -5,8 +5,6 @@ import Link from 'next/link';
 import {
   Menu,
   Bell,
-  Sun,
-  CloudRain,
   Radio,
   ChevronDown,
   Building2,
@@ -142,18 +140,6 @@ export default function Header({ onMenuClick }: HeaderProps) {
           <Radio className="w-3.5 h-3.5 text-emerald-400" />
           <span className="text-slate-300 font-mono text-[11px]">24/24 SENSORS ONLINE</span>
         </div>
-
-        {/* Weather Quick Pill */}
-        <Link
-          href="/weather"
-          className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800/80 border border-white/8 text-xs text-slate-300 transition-colors"
-        >
-          <Sun className="w-4 h-4 text-amber-400" />
-          <span className="font-semibold text-white">28.4°C</span>
-          <span className="text-slate-500">|</span>
-          <CloudRain className="w-3.5 h-3.5 text-cyan-400" />
-          <span className="text-slate-300">24%</span>
-        </Link>
 
         {/* Live Clock */}
         <div className="hidden xl:block font-mono text-xs text-slate-400 px-2.5 py-1 rounded-lg bg-slate-900/50 border border-white/6">

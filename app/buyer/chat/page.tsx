@@ -18,19 +18,19 @@ import { ChatMessage } from '@/lib/types/marketplace';
 
 function BuyerChatContent() {
   const searchParams = useSearchParams();
-  const farmerParam = searchParams.get('farmer') || 'Ramesh Patel';
-  const productParam = searchParams.get('product') || 'Fresh Hybrid Red Tomatoes';
+  const farmerParam = searchParams.get('farmer') || 'Producer';
+  const productParam = searchParams.get('product') || '';
 
   const { products, user } = useMarketplace();
 
-  const referencedProduct =
-    products.find((p) => p.name.toLowerCase().includes(productParam.toLowerCase())) ||
-    products[0];
+  const referencedProduct = productParam
+    ? products.find((p) => p.name.toLowerCase().includes(productParam.toLowerCase()))
+    : products.find((p) => p.farmerName.toLowerCase() === farmerParam.toLowerCase());
 
   const QUICK_QUESTIONS = [
     'Is this 100% organic certified?',
     'When was this crop harvested?',
-    'Can I place a bulk order of 25 kg?',
+    'Can I place a bulk order?',
     'What is the estimated delivery time to my pincode?',
   ];
 
@@ -38,17 +38,17 @@ function BuyerChatContent() {
     {
       id: 'msg-1',
       conversationId: 'conv-1',
-      senderId: 'farmer-ramesh-01',
+      senderId: searchParams.get('farmerId') || 'farmer',
       senderRole: 'FARMER',
       senderName: farmerParam,
-      text: `Namaste! Welcome to Patel Organic Bio-Farms. How may I assist you with your fresh harvest order today?`,
-      timestamp: '10:30 AM',
+      text: `Namaste! How may I assist you with your harvest inquiry today?`,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       productRef: referencedProduct
         ? {
             id: referencedProduct.id,
             name: referencedProduct.name,
             price: referencedProduct.price,
-            image: referencedProduct.images[0],
+            image: referencedProduct.images[0] || '',
             unit: referencedProduct.unit,
           }
         : undefined,
@@ -64,9 +64,9 @@ function BuyerChatContent() {
     const userMsg: ChatMessage = {
       id: `msg-${Date.now()}`,
       conversationId: 'conv-1',
-      senderId: user?.id || 'buyer-1',
+      senderId: user?.id || 'buyer',
       senderRole: 'BUYER',
-      senderName: user?.name || 'Aakash Verma',
+      senderName: user?.name || 'Buyer',
       text,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };

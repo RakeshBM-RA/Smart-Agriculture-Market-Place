@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -18,6 +18,7 @@ import {
   Edit2,
   X,
 } from 'lucide-react';
+import { useTranslation } from '@/lib/locales/translate';
 import { useMarketplace } from '@/lib/context/MarketplaceContext';
 import { DeliveryAddress, PaymentMethodType } from '@/lib/types/marketplace';
 
@@ -26,16 +27,22 @@ function BuyerCheckoutContent() {
   const searchParams = useSearchParams();
   const discountParam = Number(searchParams.get('discount') || '0');
 
-  const { cart, cartTotal, savedAddresses } = useMarketplace();
+  const { t: tt } = useTranslation();
+  const { cart, cartTotal, savedAddresses, addAddress, user, authLoaded } = useMarketplace();
 
-  // Address states
   const [addresses, setAddresses] = useState<DeliveryAddress[]>(savedAddresses);
   const [selectedAddressId, setSelectedAddressId] = useState<string>(
-    savedAddresses[0]?.id || 'addr-1'
+    savedAddresses[0]?.id || ''
   );
+
+  useEffect(() => {
+    setAddresses(savedAddresses);
+    if (savedAddresses.length > 0 && !savedAddresses.some((a) => a.id === selectedAddressId)) {
+      setSelectedAddressId(savedAddresses[0].id);
+    }
+  }, [savedAddresses, selectedAddressId]);
   const [showAddressModal, setShowAddressModal] = useState(false);
 
-  // New Address form
   const [newFullName, setNewFullName] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [newAddressLine, setNewAddressLine] = useState('');
@@ -44,12 +51,10 @@ function BuyerCheckoutContent() {
   const [newState, setNewState] = useState('Karnataka');
   const [newPincode, setNewPincode] = useState('');
 
-  // Delivery Method state
   const [deliveryMethod, setDeliveryMethod] = useState<'standard' | 'express' | 'pickup'>(
     'standard'
   );
 
-  // Payment Method state
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('UPI');
 
   const selectedAddress =
@@ -66,10 +71,9 @@ function BuyerCheckoutContent() {
 
   const finalAmount = Math.max(0, cartTotal + deliveryFee - discountParam);
 
-  const handleAddNewAddress = (e: React.FormEvent) => {
+  const handleAddNewAddress = async (e: React.FormEvent) => {
     e.preventDefault();
-    const newAddr: DeliveryAddress = {
-      id: `addr-${Date.now()}`,
+    const created = await addAddress({
       fullName: newFullName,
       phone: newPhone,
       addressLine: newAddressLine,
@@ -77,45 +81,72 @@ function BuyerCheckoutContent() {
       district: newDistrict,
       state: newState,
       pincode: newPincode,
-      isDefault: false,
-    };
-    setAddresses([...addresses, newAddr]);
-    setSelectedAddressId(newAddr.id);
+      isDefault: addresses.length === 0,
+    });
+    if (created) {
+      setAddresses((prev) => [...prev, created]);
+      setSelectedAddressId(created.id);
+    }
     setShowAddressModal(false);
   };
 
   const handleProceedToPayment = () => {
-    // Pass state to payment page
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+    if (!selectedAddress) {
+      setShowAddressModal(true);
+      return;
+    }
     router.push(
       `/buyer/payment?addrId=${selectedAddressId}&method=${deliveryMethod}&payType=${paymentMethod}&disc=${discountParam}`
     );
   };
 
+  if (authLoaded && !user) {
+    return (
+      <div className="max-w-md mx-auto py-16 text-center space-y-4">
+        <h2 className="text-xl font-bold text-slate-900">Sign In Required for Checkout</h2>
+        <p className="text-xs text-slate-500">
+          Please sign in to your registered buyer account to use saved delivery addresses and place real orders.
+        </p>
+        <Link
+          href="/login"
+          className="inline-block px-5 py-2.5 bg-emerald-600 text-white text-xs font-bold rounded-xl"
+        >
+          Sign In to Continue
+        </Link>
+      </div>
+    );
+  }
+
   if (cart.length === 0) {
     return (
       <div className="max-w-md mx-auto py-16 text-center space-y-4">
-        <h2 className="text-xl font-bold text-slate-900">Your cart is empty</h2>
+        <h2 className="text-xl font-bold text-slate-900">{tt('checkout.heading')}</h2>
         <Link
           href="/buyer"
           className="inline-block px-5 py-2.5 bg-emerald-600 text-white text-xs font-bold rounded-xl"
         >
-          Return to Marketplace
+          {tt('checkout.returnMarketplace')}
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-black text-slate-900 tracking-tight">Checkout Order</h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Select delivery location, shipping speed, and payment method.
+    <div className="space-y-6 sm:space-y-8 max-w-5xl mx-auto animate-in fade-in duration-300 min-h-screen -m-4 sm:-m-8 p-4 sm:p-8 bg-gradient-to-b from-emerald-50/50 via-teal-50/20 to-slate-50">
+      <div className="pb-3 border-b border-emerald-200/60">
+        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          {tt('checkout.heading')}
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+          {tt('checkout.subtitle')}
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left Column: Form Sections */}
         <div className="lg:col-span-2 space-y-6">
           {/* Section 1: Delivery Address */}
           <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4">
@@ -124,14 +155,16 @@ function BuyerCheckoutContent() {
                 <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-mono font-bold text-xs">
                   1
                 </div>
-                <h2 className="font-extrabold text-base text-slate-900">Delivery Address</h2>
+                <h2 className="font-extrabold text-base text-slate-900">
+                  {tt('checkout.deliveryAddress')}
+                </h2>
               </div>
               <button
                 onClick={() => setShowAddressModal(true)}
                 className="text-xs text-emerald-700 hover:underline font-bold flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add New Address</span>
+                <span>{tt('checkout.addNewAddress')}</span>
               </button>
             </div>
 
@@ -173,11 +206,12 @@ function BuyerCheckoutContent() {
               <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-mono font-bold text-xs">
                 2
               </div>
-              <h2 className="font-extrabold text-base text-slate-900">Delivery Method</h2>
+              <h2 className="font-extrabold text-base text-slate-900">
+                {tt('checkout.deliveryMethod')}
+              </h2>
             </div>
 
             <div className="space-y-3">
-              {/* Standard */}
               <label
                 className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
                   deliveryMethod === 'standard'
@@ -194,16 +228,19 @@ function BuyerCheckoutContent() {
                     className="accent-emerald-600"
                   />
                   <div>
-                    <div className="text-xs font-bold text-slate-900">Standard AgriLogistics</div>
-                    <p className="text-[11px] text-slate-500">Delivered within 2–3 business days via cold-chain trucks.</p>
+                    <div className="text-xs font-bold text-slate-900">
+                      {tt('checkout.standard')}
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      {tt('checkout.standardDesc')}
+                    </p>
                   </div>
                 </div>
                 <span className="text-xs font-mono font-bold text-slate-900">
-                  {cartTotal > 500 ? 'FREE' : '₹40'}
+                  {cartTotal > 500 ? tt('cart.freeOver') : '₹40'}
                 </span>
               </label>
 
-              {/* Express */}
               <label
                 className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
                   deliveryMethod === 'express'
@@ -221,18 +258,19 @@ function BuyerCheckoutContent() {
                   />
                   <div>
                     <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                      <span>Express Next-Day Morning Delivery</span>
+                      <span>{tt('checkout.express')}</span>
                       <span className="text-[9px] bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded font-bold font-mono">
-                        FAST
+                        {tt('checkout.expressFast')}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500">Harvested today afternoon, delivered tomorrow by 09:00 AM.</p>
+                    <p className="text-[11px] text-slate-500">
+                      {tt('checkout.expressDesc')}
+                    </p>
                   </div>
                 </div>
                 <span className="text-xs font-mono font-bold text-slate-900">₹80</span>
               </label>
 
-              {/* Farmer Gate Pickup */}
               <label
                 className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
                   deliveryMethod === 'pickup'
@@ -249,8 +287,12 @@ function BuyerCheckoutContent() {
                     className="accent-emerald-600"
                   />
                   <div>
-                    <div className="text-xs font-bold text-slate-900">Direct Farm Gate Pickup</div>
-                    <p className="text-[11px] text-slate-500">Pick up directly from farmer consolidation depot in Mandya/Nashik.</p>
+                    <div className="text-xs font-bold text-slate-900">
+                      {tt('checkout.pickup')}
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      {tt('checkout.pickupDesc')}
+                    </p>
                   </div>
                 </div>
                 <span className="text-xs font-mono font-bold text-emerald-700">FREE</span>
@@ -264,42 +306,60 @@ function BuyerCheckoutContent() {
               <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-mono font-bold text-xs">
                 3
               </div>
-              <h2 className="font-extrabold text-base text-slate-900">Payment Method</h2>
+              <h2 className="font-extrabold text-base text-slate-900">
+                {tt('checkout.paymentMethod')}
+              </h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
                 {
                   id: 'UPI' as PaymentMethodType,
-                  label: 'Instant UPI Payment',
-                  sub: 'GPay, PhonePe, Paytm, BHIM',
+                  label: tt('checkout.upi') || 'UPI (Google Pay, PhonePe, Paytm, QR)',
+                  sub: 'Instant settlement via dynamic QR or UPI ID',
                   icon: Smartphone,
+                  badge: 'Fastest',
                 },
                 {
                   id: 'CARD' as PaymentMethodType,
-                  label: 'Credit / Debit Card',
-                  sub: 'Visa, MasterCard, RuPay',
+                  label: tt('checkout.card') || 'Debit / Credit Card',
+                  sub: 'Visa, Mastercard, RuPay with 256-bit TLS',
                   icon: CreditCard,
+                  badge: 'Secure',
                 },
                 {
                   id: 'NET_BANKING' as PaymentMethodType,
-                  label: 'Net Banking',
-                  sub: 'All major Indian banks',
+                  label: tt('checkout.netbanking') || 'Net Banking',
+                  sub: 'SBI, HDFC, ICICI, Axis & 50+ Indian banks',
                   icon: Building,
                 },
                 {
+                  id: 'WALLET' as PaymentMethodType,
+                  label: 'Digital Wallets',
+                  sub: 'Paytm Wallet, PhonePe, Amazon Pay',
+                  icon: Wallet,
+                },
+                {
                   id: 'COD' as PaymentMethodType,
-                  label: 'Cash on Delivery (COD)',
-                  sub: 'Pay cash upon doorstep handover',
+                  label: tt('checkout.cod') || 'Cash on Delivery',
+                  sub: 'Pay upon doorstep delivery after inspection',
                   icon: Banknote,
+                  badge: 'Pay at Doorstep',
+                },
+                {
+                  id: 'FARMER_DIRECT_UPI' as PaymentMethodType,
+                  label: 'Farmer Direct UPI / QR',
+                  sub: 'Pay to farmer verified UPI VPA/QR (reconciled via UTR)',
+                  icon: Smartphone,
+                  badge: 'Direct VPA',
                 },
               ].map((opt) => (
                 <label
                   key={opt.id}
                   className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
                     paymentMethod === opt.id
-                      ? 'border-emerald-600 bg-emerald-50/50'
-                      : 'border-slate-200 hover:border-slate-300'
+                      ? 'border-emerald-600 bg-emerald-50/50 shadow-xs'
+                      : 'border-slate-200 hover:border-slate-300 bg-white'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -314,6 +374,11 @@ function BuyerCheckoutContent() {
                       <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                         <opt.icon className="w-3.5 h-3.5 text-emerald-700" />
                         <span>{opt.label}</span>
+                        {opt.badge && (
+                          <span className="text-[9px] font-mono font-bold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">
+                            {opt.badge}
+                          </span>
+                        )}
                       </div>
                       <p className="text-[10px] text-slate-500 mt-0.5">{opt.sub}</p>
                     </div>
@@ -324,14 +389,12 @@ function BuyerCheckoutContent() {
           </div>
         </div>
 
-        {/* Right Column: Order Summary Card */}
         <div className="space-y-4">
           <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-4 sticky top-24">
             <h3 className="font-extrabold text-base text-slate-900 pb-2 border-b border-slate-100">
-              Order Summary ({cart.length} {cart.length === 1 ? 'item' : 'items'})
+              {tt('checkout.orderSummary', { count: cart.length })}
             </h3>
 
-            {/* Items list preview */}
             <div className="space-y-3 max-h-56 overflow-y-auto pr-1">
               {cart.map((item) => (
                 <div key={item.productId} className="flex items-center justify-between text-xs">
@@ -346,26 +409,25 @@ function BuyerCheckoutContent() {
               ))}
             </div>
 
-            {/* Calculations */}
             <div className="pt-3 border-t border-slate-100 space-y-2 text-xs text-slate-600">
               <div className="flex justify-between">
-                <span>Produce Subtotal</span>
+                <span>{tt('cart.subtotal')}</span>
                 <span className="font-bold text-slate-900 font-mono">₹{cartTotal}</span>
               </div>
               <div className="flex justify-between">
                 <span>Delivery Fee</span>
                 <span className="font-bold text-slate-900 font-mono">
-                  {deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`}
+                  {deliveryFee === 0 ? tt('cart.freeOver') : `₹${deliveryFee}`}
                 </span>
               </div>
               {discountParam > 0 && (
                 <div className="flex justify-between text-emerald-700 font-semibold">
-                  <span>Discount</span>
+                  <span>{tt('cart.discount')}</span>
                   <span className="font-mono font-bold">-₹{discountParam}</span>
                 </div>
               )}
               <div className="pt-3 border-t border-slate-200 flex justify-between items-baseline">
-                <span className="text-sm font-black text-slate-900">Total Payable</span>
+                <span className="text-sm font-black text-slate-900">{tt('checkout.totalPayable')}</span>
                 <span className="text-2xl font-black text-emerald-800 font-mono">
                   ₹{finalAmount}
                 </span>
@@ -376,13 +438,23 @@ function BuyerCheckoutContent() {
               onClick={handleProceedToPayment}
               className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm tracking-wide shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
             >
-              <span>Pay ₹{finalAmount}</span>
+              <span>{tt('checkout.payAmount', { amount: finalAmount })}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 
-            <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Sandbox Demo Gateway Protected</span>
+            <div className="pt-3 border-t border-slate-100 space-y-2 text-[11px] text-slate-500">
+              <div className="flex items-center gap-2 text-emerald-800 font-bold">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>256-Bit TLS Bank-Grade Encryption</span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-600">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                <span>Polygon Amoy Blockchain Audit Trail</span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-600">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                <span>Direct Farmer Settlement • 0% Intermediary Fee</span>
+              </div>
             </div>
           </div>
         </div>
@@ -393,7 +465,9 @@ function BuyerCheckoutContent() {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="font-bold text-base text-slate-900">Add New Delivery Address</h3>
+              <h3 className="font-bold text-base text-slate-900">
+                {tt('checkout.addNewAddress')}
+              </h3>
               <button
                 onClick={() => setShowAddressModal(false)}
                 className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100"
@@ -405,7 +479,7 @@ function BuyerCheckoutContent() {
             <form onSubmit={handleAddNewAddress} className="pt-4 space-y-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase font-mono mb-1">
-                  Full Name
+                  {tt('checkout.addressFullName')}
                 </label>
                 <input
                   type="text"
@@ -419,7 +493,7 @@ function BuyerCheckoutContent() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase font-mono mb-1">
-                  Mobile Number
+                  {tt('checkout.addressPhone')}
                 </label>
                 <input
                   type="tel"
@@ -433,7 +507,7 @@ function BuyerCheckoutContent() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase font-mono mb-1">
-                  Flat / House / Street Address
+                  {tt('checkout.addressLine')}
                 </label>
                 <input
                   type="text"
@@ -448,7 +522,7 @@ function BuyerCheckoutContent() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase font-mono mb-1">
-                    City / Town
+                    {tt('checkout.addressCity')}
                   </label>
                   <input
                     type="text"
@@ -461,7 +535,7 @@ function BuyerCheckoutContent() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase font-mono mb-1">
-                    District
+                    {tt('checkout.addressDistrict')}
                   </label>
                   <input
                     type="text"
@@ -477,7 +551,7 @@ function BuyerCheckoutContent() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase font-mono mb-1">
-                    State
+                    {tt('checkout.addressState')}
                   </label>
                   <input
                     type="text"
@@ -490,7 +564,7 @@ function BuyerCheckoutContent() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase font-mono mb-1">
-                    Pincode
+                    {tt('checkout.addressPincode')}
                   </label>
                   <input
                     type="text"
@@ -508,7 +582,7 @@ function BuyerCheckoutContent() {
                 type="submit"
                 className="w-full mt-2 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md"
               >
-                Save & Use Address
+                {tt('checkout.saveAddress')}
               </button>
             </form>
           </div>

@@ -15,6 +15,14 @@ body {
   overflow-x: hidden;
 }
 
+/* Indic script font fallbacks so Kannada and Devanagari render clearly */
+html[lang="kn"] {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Kannada', 'Lohit Kannada', sans-serif;
+}
+html[lang="hi"] {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Devanagari', 'Lohit Devanagari', 'Mukta', sans-serif;
+}
+
 /* Custom scrollbar for clean agricultural dashboard */
 ::-webkit-scrollbar {
   width: 6px;

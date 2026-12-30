@@ -1,0 +1,4 @@
+{"level":"warn","ts":1794763519.865319,"msg":"Caddyfile input is not formatted; run 'caddy fmt --overwrite' to fix inconsistencies","adapter":"caddyfile","file":"C:\\Users\\Dell\\Desktop\\agriproject\\smart agricutural marketplace\\proxy\\Caddyfile","line":1}
+{"level":"warn","ts":1794763519.8677814,"logger":"admin","msg":"admin endpoint disabled"}
+{"level":"warn","ts":1794763519.8837366,"logger":"http","msg":"HTTP/2 skipped because it requires TLS","network":"tcp","addr":":3000"}
+{"level":"warn","ts":1794763519.8837366,"logger":"http","msg":"HTTP/3 skipped because it requires TLS","network":"tcp","addr":":3000"}

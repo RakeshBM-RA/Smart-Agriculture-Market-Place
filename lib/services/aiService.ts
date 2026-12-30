@@ -24,8 +24,8 @@ class ExpertRuleBasedAgronomistProvider implements AIAssistantProvider {
 
 *Estimated aggregate water conserved this week:* **38,400 Liters**.`,
         suggestedActions: [
-          { label: 'Open Irrigation Console', href: '/irrigation' },
-          { label: 'View Weather Forecast', href: '/weather' },
+          { label: 'Open Irrigation Console', href: '/farmer/iot' },
+          { label: 'View Weather Forecast', href: '/farmer/iot' },
         ],
         citations: ['Zone 1 Sensor SMP-NA1-4092', 'ECMWF/GFS Rain Probability Model'],
         isSimulated: true,
@@ -72,8 +72,8 @@ class ExpertRuleBasedAgronomistProvider implements AIAssistantProvider {
 - **Spraying Window:** **OPTIMAL TODAY**. Winds are light (11.2 km/h WNW), no rain imminent for 16 hours.
 - **Approaching Front:** Moderate atmospheric river arrives Friday afternoon (72% rain probability, ~14.5 mm total). Drip irrigation across open fields A1 and D4 should remain paused.`,
         suggestedActions: [
-          { label: 'View Weather Dashboard', href: '/weather' },
-          { label: 'Adjust Irrigation Zones', href: '/irrigation' },
+          { label: 'View Weather Dashboard', href: '/farmer/iot' },
+          { label: 'Adjust Irrigation Zones', href: '/farmer/iot' },
         ],
         citations: ['Estate Meteorological Tower WTH-EST-0001'],
         isSimulated: true,
@@ -89,7 +89,7 @@ class ExpertRuleBasedAgronomistProvider implements AIAssistantProvider {
 - **Primary Driver:** Dynamic rain-holding algorithm in Zone 1 and closed-loop hydroponic nutrient cycling in Zone 3.`,
         suggestedActions: [
           { label: 'View Water Analytics', href: '/analytics' },
-          { label: 'Irrigation Zone Efficiency', href: '/irrigation' },
+          { label: 'Irrigation Zone Efficiency', href: '/farmer/iot' },
         ],
         citations: ['Ultrasonic Flow Meter FLW-MTR-0202', 'Irrigation Event Logs'],
         isSimulated: true,

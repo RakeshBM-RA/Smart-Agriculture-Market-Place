@@ -8,6 +8,8 @@ export interface TelemetryLogEntry {
   id: number;
   timestamp: string;
   deviceId: string;
+  firmwareVersion?: string | null;
+  uptimeMs?: number | null;
   connectionMode: string;
   isLiveHardware: boolean;
   httpStatus: number;
@@ -15,12 +17,16 @@ export interface TelemetryLogEntry {
   dht22Temp?: number | null;
   dht22Humidity?: number | null;
   probeTemp?: number | null;
-  rainDetected?: boolean;
+  rainDetected?: number | null;
   rainRawAdc?: number | null;
   phValue?: number | null;
   phRawAdc?: number | null;
+  phStatus?: string | null;
   soilMoisturePct?: number | null;
   soilMoistureRawAdc?: number | null;
+  soilCondition?: string | null;
+  batteryPct?: number | null;
+  signalRssi?: number | null;
   error?: string | null;
   rawPayloadSnippet?: string;
 }
@@ -66,8 +72,8 @@ export const telemetryTracker = {
     state.totalTelemetryRequests += 1;
     const nowIso = new Date().toISOString();
     state.lastRequestAt = nowIso;
-    state.lastDeviceId = payload.device_id || payload.deviceId || 'esp32-agri-01';
-    state.lastConnectionMode = payload.connection_mode || payload.connectionMode || 'USB_SERIAL';
+    state.lastDeviceId = payload.device_id ?? payload.deviceId ?? null;
+    state.lastConnectionMode = payload.connection_mode ?? payload.connectionMode ?? 'WIFI_HTTP';
     state.lastHttpStatus = 200;
     state.lastResponseBody = responseData;
     state.lastReadingId = readingId;
@@ -77,21 +83,27 @@ export const telemetryTracker = {
     const logEntry: TelemetryLogEntry = {
       id: state.totalTelemetryRequests,
       timestamp: nowIso,
-      deviceId: state.lastDeviceId || 'esp32-agri-01',
-      connectionMode: state.lastConnectionMode || 'WIFI_HTTP',
-      isLiveHardware: Boolean(payload.is_live_hardware ?? 1),
+      deviceId: state.lastDeviceId ?? 'unknown',
+      firmwareVersion: payload.firmware_version ?? payload.firmwareVersion ?? null,
+      uptimeMs: payload.uptime_ms ?? payload.uptimeMs ?? null,
+      connectionMode: state.lastConnectionMode ?? 'WIFI_HTTP',
+      isLiveHardware: payload.is_live_hardware !== undefined ? Boolean(Number(payload.is_live_hardware)) : true,
       httpStatus: 200,
       readingId,
       dht22Temp: payload.dht22_temp_c ?? null,
       dht22Humidity: payload.dht22_humidity_pct ?? null,
       probeTemp: payload.probe_temp_c ?? null,
-      rainDetected: Boolean(payload.rain_detected),
+      rainDetected: payload.rain_detected ?? null,
       rainRawAdc: payload.rain_raw_adc ?? null,
       phValue: payload.ph_value ?? null,
       phRawAdc: payload.ph_raw_adc ?? null,
+      phStatus: payload.ph_status ?? null,
       soilMoisturePct: payload.soil_moisture_pct ?? null,
       soilMoistureRawAdc: payload.soil_moisture_raw_adc ?? null,
-      rawPayloadSnippet: JSON.stringify(payload).slice(0, 180),
+      soilCondition: payload.soil_condition ?? null,
+      batteryPct: payload.battery_pct ?? null,
+      signalRssi: payload.signal_rssi ?? null,
+      rawPayloadSnippet: JSON.stringify(payload).slice(0, 220),
     };
 
     state.logs.unshift(logEntry);
@@ -125,13 +137,13 @@ export const telemetryTracker = {
   },
 
   getDiagnostics() {
-    let connectionStatus: 'ONLINE' | 'STALE' | 'OFFLINE' = 'OFFLINE';
+    let connectionStatus: 'ONLINE' | 'DELAYED' | 'OFFLINE' = 'OFFLINE';
     if (state.lastRequestAt) {
       const elapsedMs = Date.now() - new Date(state.lastRequestAt).getTime();
-      if (elapsedMs < 15000) {
+      if (elapsedMs < 30000) {
         connectionStatus = 'ONLINE';
-      } else if (elapsedMs < 120000) {
-        connectionStatus = 'STALE';
+      } else if (elapsedMs < 180000) {
+        connectionStatus = 'DELAYED';
       } else {
         connectionStatus = 'OFFLINE';
       }

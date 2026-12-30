@@ -3,27 +3,31 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Sprout, Leaf, Truck } from 'lucide-react';
+import { useTranslation, t } from '@/lib/locales/translate';
 
 const SLIDES = [
   {
-    title: 'Fresh Products At Your Fingertips',
-    description: 'Explore fresh fruits, vegetables, grains and more from trusted farmers near you.',
+    titleKey: 'onboarding.title1' as const,
+    descKey: 'onboarding.desc1' as const,
+    altKey: 'onboarding.alt1' as const,
+    featureKey: 'onboarding.feature1' as const,
     image: 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=1200&q=85',
-    alt: 'Fresh vegetables and fruits in wooden crates at a farmers market',
     icon: Sprout,
   },
   {
-    title: 'Buy Fresh From Farmers',
-    description: 'Access fresh and high-quality agricultural products directly from trusted farmers.',
+    titleKey: 'onboarding.title2' as const,
+    descKey: 'onboarding.desc2' as const,
+    altKey: 'onboarding.alt2' as const,
+    featureKey: 'onboarding.feature2' as const,
     image: 'https://images.unsplash.com/photo-1592846354730-262e0d7c4808?auto=format&fit=crop&w=1200&q=85',
-    alt: 'Farmer harvesting fresh vegetables in a green field',
     icon: Truck,
   },
   {
-    title: 'Grow Smarter. Sell Better.',
-    description: 'Use smart tools, connect with buyers and grow your agricultural business.',
+    titleKey: 'onboarding.title3' as const,
+    descKey: 'onboarding.desc3' as const,
+    altKey: 'onboarding.alt3' as const,
+    featureKey: 'onboarding.feature3' as const,
     image: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=1200&q=85',
-    alt: 'Modern farmer using tablet in greenhouse with crops',
     icon: Leaf,
   },
 ];
@@ -32,6 +36,7 @@ const buttonClass =
   'flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-700/20 transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 active:scale-[0.99]';
 
 export default function OnboardingPage() {
+  const { language, t: tt } = useTranslation();
   const [currentSlide, setCurrentSlide] = useState(0);
   const slide = SLIDES[currentSlide];
   const Icon = slide.icon;
@@ -51,7 +56,7 @@ export default function OnboardingPage() {
           <div
             key={slide.image}
             role="img"
-            aria-label={slide.alt}
+            aria-label={tt(slide.altKey)}
             className="absolute inset-0 bg-cover bg-center transition-all duration-700 ease-out"
             style={{ backgroundImage: `url("${slide.image}")` }}
           />
@@ -63,7 +68,7 @@ export default function OnboardingPage() {
           <div className="absolute bottom-12 left-1/4 w-8 h-8 bg-emerald-100/60 rounded-full blur-md opacity-50 pointer-events-none" />
         </div>
 
-        {/* Header with Skip and Logo */}
+        {/* Header with Skip, Language Selector and Logo */}
         <header className="relative z-10 flex items-center justify-between px-6 pt-6 sm:px-8 sm:pt-8">
           <div className="flex items-center gap-2">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-700 to-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-700/20">
@@ -71,27 +76,29 @@ export default function OnboardingPage() {
             </div>
             <span className="text-[11px] font-black uppercase tracking-[0.15em] text-slate-900">Smart Agriculture Marketplace</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setCurrentSlide(SLIDES.length - 1)}
-            className="text-sm font-medium text-slate-500 hover:text-slate-700 transition-colors px-3 py-1.5"
-            aria-label="Skip onboarding"
-          >
-            Skip
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCurrentSlide(SLIDES.length - 1)}
+              className="text-sm font-medium text-slate-500 hover:text-slate-700 transition-colors px-3 py-1.5"
+              aria-label={tt('onboarding.aria.skip')}
+            >
+              {tt('onboarding.skip')}
+            </button>
+          </div>
         </header>
 
         {/* Content Section */}
         <section className="relative z-10 mt-auto rounded-t-[2.5rem] bg-white px-6 pb-10 pt-8 shadow-[0_-30px_60px_-30px_rgba(15,23,42,0.08)] sm:px-8 sm:pb-12 sm:pt-10">
-          <div key={slide.title} className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div key={slide.titleKey} className="animate-in fade-in slide-in-from-bottom-4 duration-500">
             {/* Large Bold Headline */}
             <h1 className="text-3xl font-black leading-[1.1] tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
-              {slide.title}
+              {tt(slide.titleKey)}
             </h1>
 
             {/* Short Description */}
             <p className="mt-5 text-base leading-7 text-slate-600 sm:text-lg sm:leading-8 max-w-lg">
-              {slide.description}
+              {tt(slide.descKey)}
             </p>
 
             {/* Feature Card - Rounded white card with green icon */}
@@ -101,21 +108,19 @@ export default function OnboardingPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm leading-6 text-slate-700">
-                  {currentSlide === 0 && 'Browse seasonal produce from verified local farms with transparent pricing and origin details.'}
-                  {currentSlide === 1 && 'Direct farm-to-table connection eliminates middlemen ensuring fair prices for both farmers and buyers.'}
-                  {currentSlide === 2 && 'AI-powered insights, market analytics, and buyer network to maximize your harvest profitability.'}
+                  {tt(slide.featureKey)}
                 </p>
               </div>
             </div>
 
             {/* Page Indicator Dots */}
-            <div className="mt-10 flex items-center justify-center gap-2" aria-label="Onboarding progress">
+            <div className="mt-10 flex items-center justify-center gap-2" aria-label={tt('onboarding.progress')}>
               {SLIDES.map((_, index) => (
                 <button
                   key={index}
                   type="button"
                   onClick={() => setCurrentSlide(index)}
-                  aria-label={`Show onboarding screen ${index + 1}`}
+                  aria-label={tt('onboarding.aria.dot', { n: index + 1 })}
                   aria-current={index === currentSlide ? 'step' : undefined}
                   className={`h-2 rounded-full transition-all duration-300 ${
                     index === currentSlide ? 'w-10 bg-emerald-700' : 'w-2 bg-emerald-100 hover:bg-emerald-200'
@@ -127,8 +132,8 @@ export default function OnboardingPage() {
             {/* Navigation Buttons */}
             <div className="mt-10">
               {isLastSlide ? (
-                <Link href="/login" className={buttonClass} aria-label="Get started and continue to login">
-                  <span>Get Started</span>
+                <Link href="/login" className={buttonClass} aria-label={tt('onboarding.aria.getStarted')}>
+                  <span>{tt('onboarding.getStarted')}</span>
                   <ArrowRight className="h-5 w-5" />
                 </Link>
               ) : (
@@ -136,9 +141,9 @@ export default function OnboardingPage() {
                   type="button"
                   onClick={() => setCurrentSlide(currentSlide + 1)}
                   className={buttonClass}
-                  aria-label={`Continue to onboarding screen ${currentSlide + 2}`}
+                  aria-label={tt('onboarding.aria.next', { n: currentSlide + 2 })}
                 >
-                  <span>Next</span>
+                  <span>{tt('onboarding.next')}</span>
                   <ArrowRight className="h-5 w-5" />
                 </button>
               )}

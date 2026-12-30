@@ -1,0 +1,38 @@
+﻿{
+	admin off
+	auto_https off
+	log {
+		output file `C:/Users/Dell/Desktop/agriproject/smart agricutural marketplace/logs/caddy.log`
+		level WARN
+	}
+}
+
+# Public entry point. Port 3000 must stay unchanged.
+:3000 {
+	# Live microphone transcription: WebSocket carrying raw 16 kHz PCM.
+	@whisper path /ws/transcribe
+	handle @whisper {
+		reverse_proxy 127.0.0.1:8001
+	}
+
+	# Whisper REST endpoint, proxied through the same origin.
+	handle /transcribe {
+		reverse_proxy 127.0.0.1:8001
+	}
+
+	# Whisper health endpoint.
+	handle /health {
+		reverse_proxy 127.0.0.1:8001
+	}
+
+	# Namespaced health alias, handy when something else wants /health.
+	handle /whisper/* {
+		uri strip_prefix /whisper
+		reverse_proxy 127.0.0.1:8001
+	}
+
+	# Everything else belongs to the Next.js application.
+	handle {
+		reverse_proxy 127.0.0.1:3001
+	}
+}

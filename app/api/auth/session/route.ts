@@ -1,18 +1,30 @@
-import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { decryptSession, SESSION_COOKIE } from '@/lib/auth/session';
+import { getAuthenticatedSession } from '@/lib/auth/getFarmerUser';
+import { mapDbUserToProfile } from '@/lib/auth/userMapper';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 export async function GET() {
   try {
-    const cookieStore = await cookies();
-    const session = await decryptSession<{ user?: unknown }>(
-      cookieStore.get(SESSION_COOKIE)?.value,
+    const auth = await getAuthenticatedSession();
+    if (!auth) {
+      return NextResponse.json(
+        { user: null },
+        { status: 401, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+
+    const user = mapDbUserToProfile(auth.dbUser, auth.modeRole);
+    return NextResponse.json(
+      { user },
+      { headers: { 'Cache-Control': 'no-store' } },
     );
-    const user = session?.user;
-    return NextResponse.json({ user: user || null });
-  } catch {
-    return NextResponse.json({ user: null });
+  } catch (err) {
+    console.error('[session] authentication lookup failed:', err instanceof Error ? err.message : 'unknown error');
+    return NextResponse.json(
+      { user: null, error: 'Authentication service unavailable.' },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
 }

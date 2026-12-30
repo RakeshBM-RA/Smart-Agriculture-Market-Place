@@ -21,7 +21,19 @@ export default function OrderTrackingPage() {
   const orderId = params?.id as string;
 
   const { orders } = useMarketplace();
-  const order = orders.find((o) => o.id === orderId) || orders[0];
+  const order = orders.find((o) => o.id === orderId);
+
+  if (!order) {
+    return (
+      <div className="max-w-md mx-auto py-20 text-center space-y-4">
+        <h2 className="text-xl font-black text-slate-900">Order Tracking Unavailable</h2>
+        <p className="text-xs text-slate-500">Order could not be found for your signed-in account.</p>
+        <Link href="/buyer/orders" className="inline-block px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">
+          Back to My Orders
+        </Link>
+      </div>
+    );
+  }
 
   const TIMELINE_STEPS = [
     { title: 'Order Placed', desc: 'Received & digitally logged on smart ledger' },

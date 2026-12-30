@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -18,9 +18,19 @@ import { useMarketplace } from '@/lib/context/MarketplaceContext';
 export default function SelectRolePage() {
   const router = useRouter();
   const { setRole, user } = useMarketplace();
+  const [switchingRole, setSwitchingRole] = useState<'FARMER' | 'BUYER' | null>(null);
+  const [roleError, setRoleError] = useState('');
 
-  const handleSelect = (selectedRole: 'FARMER' | 'BUYER') => {
-    setRole(selectedRole);
+  const handleSelect = async (selectedRole: 'FARMER' | 'BUYER') => {
+    if (switchingRole) return;
+    setSwitchingRole(selectedRole);
+    setRoleError('');
+    const ok = await setRole(selectedRole);
+    if (!ok) {
+      setRoleError('Your authenticated session could not be switched. Please sign in again.');
+      setSwitchingRole(null);
+      return;
+    }
     if (selectedRole === 'FARMER') {
       router.push('/farmer');
     } else {
@@ -54,6 +64,8 @@ export default function SelectRolePage() {
           <p className="text-sm text-slate-500 mt-3 max-w-md mx-auto leading-relaxed">
             {user?.name ? `Welcome back, ${user.name}!` : 'Welcome back!'} Select your role to get started with personalized features.
           </p>
+          {roleError ? <p className="mt-3 text-sm font-semibold text-red-600">{roleError}</p> : null}
+          {switchingRole ? <p className="mt-3 text-sm text-slate-500">Switching to {switchingRole === 'FARMER' ? 'Farmer' : 'Buyer'}...</p> : null}
         </div>
 
         {/* 2 Large Role Cards */}

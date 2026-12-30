@@ -10,31 +10,49 @@ export default function LoginSuccessPage() {
   const { user, restoreSession } = useMarketplace();
   const [countdown, setCountdown] = useState(5);
   const [restoring, setRestoring] = useState(true);
+  const [sessionName, setSessionName] = useState<string>('');
+  const [verified, setVerified] = useState(false);
 
   useEffect(() => {
     let active = true;
-    void restoreSession().finally(() => {
-      if (active) setRestoring(false);
-    });
+    fetch('/api/auth/session', { credentials: 'include', cache: 'no-store' })
+      .then(async (r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active) return;
+        if (data?.user) {
+          setSessionName(data.user.name || '');
+          setVerified(true);
+        } else {
+          router.replace('/login');
+        }
+        setRestoring(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setRestoring(false);
+        router.replace('/login');
+      });
+    void restoreSession().catch(() => {});
     return () => {
       active = false;
     };
   }, []);
 
   useEffect(() => {
+    if (!verified) return;
     const timer = setInterval(() => {
       setCountdown((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [verified]);
 
   useEffect(() => {
-    if (!restoring && countdown === 0) {
+    if (verified && countdown === 0) {
       router.push('/select-role');
     }
-  }, [countdown, restoring, router]);
+  }, [countdown, verified, router]);
 
-  const userName = restoring ? 'there' : user?.name || 'Aakash Verma';
+  const displayName = sessionName || user?.name || '';
 
   const handleContinue = () => {
     router.push('/select-role');
@@ -75,7 +93,9 @@ export default function LoginSuccessPage() {
           {/* Welcome back */}
           <p className="text-sm text-slate-500 mt-2">
             Welcome back,{' '}
-            <span className="font-bold text-emerald-700">{userName}</span>!
+            <span className="font-bold text-emerald-700">
+              {restoring && !sessionName && !user?.name ? '...' : displayName || 'there'}
+            </span>!
           </p>
 
           {/* Short continuation message */}
@@ -86,7 +106,7 @@ export default function LoginSuccessPage() {
           {/* Green Continue button */}
           <button
             onClick={handleContinue}
-            disabled={restoring}
+            disabled={restoring || !verified}
             className="w-full mt-6 flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm tracking-wide shadow-lg shadow-emerald-600/20 transition-all hover:scale-[1.01] disabled:opacity-50"
           >
             <span>{restoring ? 'Completing sign-in...' : 'Continue'}</span>

@@ -11,21 +11,23 @@ import {
   Cpu,
 } from 'lucide-react';
 import { useMarketplace } from '@/lib/context/MarketplaceContext';
+import { useTranslation } from '@/lib/locales/translate';
 
 export default function FarmerBottomNav() {
   const pathname = usePathname();
   const { orders } = useMarketplace();
+  const { t: tt } = useTranslation();
 
   const pendingOrders = orders.filter(
     (o) => o.orderStatus === 'ORDER_PLACED' || o.orderStatus === 'ORDER_CONFIRMED'
   ).length;
 
   const NAV_ITEMS = [
-    { label: 'Home', href: '/farmer', icon: LayoutDashboard },
-    { label: 'Products', href: '/farmer/products', icon: PackageCheck },
-    { label: 'Orders', href: '/farmer/orders', icon: ClipboardList, badge: pendingOrders },
-    { label: 'Mandi', href: '/farmer/market-prices', icon: TrendingUp },
-    { label: 'IoT & Tools', href: '/farmer/iot', icon: Cpu },
+    { label: tt('nav.buyerHome'), href: '/farmer', icon: LayoutDashboard },
+    { label: tt('nav.myProducts'), href: '/farmer/products', icon: PackageCheck },
+    { label: tt('nav.orders'), href: '/farmer/orders', icon: ClipboardList, badge: pendingOrders },
+    { label: tt('nav.mandiRates'), href: '/farmer/market-prices', icon: TrendingUp },
+    { label: tt('nav.agroWeather'), href: '/farmer/iot', icon: Cpu },
   ];
 
   return (

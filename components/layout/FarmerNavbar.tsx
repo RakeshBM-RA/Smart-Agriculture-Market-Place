@@ -12,6 +12,8 @@ import {
   Menu,
 } from 'lucide-react';
 import { useMarketplace } from '@/lib/context/MarketplaceContext';
+import { getInitials } from '@/lib/utils';
+import { useTranslation } from '@/lib/locales/translate';
 
 interface FarmerNavbarProps {
   onMenuToggle?: () => void;
@@ -19,6 +21,7 @@ interface FarmerNavbarProps {
 
 export default function FarmerNavbar({ onMenuToggle }: FarmerNavbarProps) {
   const { user, unreadNotificationsCount } = useMarketplace();
+  const { t: tt } = useTranslation();
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-emerald-100 shadow-2xs">
@@ -31,7 +34,7 @@ export default function FarmerNavbar({ onMenuToggle }: FarmerNavbarProps) {
               VERIFIED PRODUCER PORTAL
             </span>
             <span className="hidden sm:inline text-slate-400 text-[11px]">
-              {user?.farmName || 'Patel Organic Bio-Farms'} • Mandya, Karnataka
+              {user?.farmName || ''} • Mandya, Karnataka
             </span>
           </div>
           <Link
@@ -39,7 +42,7 @@ export default function FarmerNavbar({ onMenuToggle }: FarmerNavbarProps) {
             className="flex items-center gap-1 text-slate-300 hover:text-white text-[11px] font-medium transition-colors"
           >
             <ArrowRightLeft className="w-3 h-3" />
-            <span>Switch to Buyer Mode</span>
+            <span>{tt('nav.switchToBuyer')}</span>
           </Link>
         </div>
       </div>
@@ -78,7 +81,7 @@ export default function FarmerNavbar({ onMenuToggle }: FarmerNavbarProps) {
             className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition-colors"
           >
             <TrendingUp className="w-4 h-4 text-emerald-600" />
-            <span>Mandi Rates</span>
+            <span>{tt('nav.mandiRates')}</span>
           </Link>
 
           <Link
@@ -86,7 +89,7 @@ export default function FarmerNavbar({ onMenuToggle }: FarmerNavbarProps) {
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition-all hover:scale-[1.02]"
           >
             <PlusCircle className="w-4 h-4" />
-            <span>Add Product</span>
+            <span className="hidden sm:inline">{tt('nav.addProduct')}</span>
           </Link>
 
           {/* Notifications */}
@@ -109,10 +112,10 @@ export default function FarmerNavbar({ onMenuToggle }: FarmerNavbarProps) {
             className="flex items-center gap-2 pl-2 border-l border-slate-200"
           >
             <div className="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-900 font-bold text-xs overflow-hidden">
-              <span className="font-mono">FP</span>
+              <span className="font-mono">{getInitials(user?.name)}</span>
             </div>
             <div className="hidden md:block text-left">
-              <div className="text-xs font-bold text-slate-800 leading-tight">Ramesh Patel</div>
+              <div className="text-xs font-bold text-slate-800 leading-tight">{user?.name || 'Farmer'}</div>
               <div className="text-[10px] text-emerald-600 font-medium">Verified Farmer</div>
             </div>
           </Link>

@@ -1,0 +1,497 @@
+import { ProductCategory } from '@/lib/types/marketplace';
+
+export interface CommodityCatalogItem {
+  name: string;
+  canonicalKey: string;
+  category: ProductCategory;
+  subCategory?: string;
+  aliases: string[];
+  defaultUnit: 'kg' | 'quintal' | 'dozen' | 'crate' | 'bag';
+  seasonality: string;
+  recommendedStates: string[];
+}
+
+export function normalizeCommodityKey(raw: string): string {
+  const cleaned = raw
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!cleaned) return '';
+
+  // Map common Indian / AGMARKNET regional aliases to canonical keys
+  const aliasMap: Record<string, string> = {
+    'tomato': 'tomato',
+    'onion': 'onion',
+    'onion big': 'onion',
+    'onion green': 'onion',
+    'potato': 'potato',
+    'carrot': 'carrot',
+    'beetroot': 'beetroot',
+    'cabbage': 'cabbage',
+    'cauliflower': 'cauliflower',
+    'brinjal': 'brinjal',
+    'eggplant': 'brinjal',
+    'green chilli': 'green chilli',
+    'chilly capsicum': 'capsicum',
+    'capsicum': 'capsicum',
+    'shimla mirch': 'capsicum',
+    'cucumber': 'cucumber',
+    'cucumbar': 'cucumber',
+    'pumpkin': 'pumpkin',
+    'bitter gourd': 'bitter gourd',
+    'bottle gourd': 'bottle gourd',
+    'ridge gourd': 'ridge gourd',
+    'ridgeguard': 'ridge gourd',
+    'tori': 'ridge gourd',
+    'snake gourd': 'snake gourd',
+    'ladies finger': 'ladies finger',
+    'lady finger': 'ladies finger',
+    'bhindi': 'ladies finger',
+    'okra': 'ladies finger',
+    'drumstick': 'drumstick',
+    'beans': 'green beans',
+    'green beans': 'green beans',
+    'french beans': 'green beans',
+    'cluster beans': 'cluster beans',
+    'peas wet': 'green peas',
+    'green peas': 'green peas',
+    'peas cod': 'green peas',
+    'raddish': 'radish',
+    'radish': 'radish',
+    'sweet potato': 'sweet potato',
+    'garlic': 'garlic',
+    'ginger': 'ginger',
+    'spinach': 'spinach',
+    'palak': 'spinach',
+    'coriander': 'coriander leaves',
+    'coriander leaves': 'coriander leaves',
+    'curry leaves': 'curry leaves',
+    'mushroom': 'mushroom',
+    'sweet corn': 'sweet corn',
+    'apple': 'apple',
+    'banana': 'banana',
+    'banana green': 'banana',
+    'mango': 'mango',
+    'orange': 'orange',
+    'grapes': 'grapes',
+    'water melon': 'watermelon',
+    'watermelon': 'watermelon',
+    'musk melon': 'muskmelon',
+    'muskmelon': 'muskmelon',
+    'karbuja': 'muskmelon',
+    'pineapple': 'pineapple',
+    'papaya': 'papaya',
+    'pomegranate': 'pomegranate',
+    'guava': 'guava',
+    'sapota': 'sapota',
+    'chiku': 'sapota',
+    'jack fruit': 'jackfruit',
+    'jackfruit': 'jackfruit',
+    'coconut': 'coconut',
+    'tender coconut': 'tender coconut',
+    'strawberry': 'strawberry',
+    'dragon fruit': 'dragon fruit',
+    'custard apple': 'custard apple',
+    'sitaphal': 'custard apple',
+    'sweet lime': 'sweet lime',
+    'mousambi': 'sweet lime',
+    'mosambi': 'sweet lime',
+    'lemon': 'lemon',
+    'lime': 'lemon',
+    'avocado': 'avocado',
+    'litchi': 'litchi',
+    'jamun': 'jamun',
+    'dates': 'dates',
+    'pear': 'pear',
+    'kiwi': 'kiwi',
+    'rice': 'rice',
+    'basmati rice': 'rice',
+    'paddy': 'paddy',
+    'wheat': 'wheat',
+    'maize': 'maize',
+    'ragi': 'ragi',
+    'jowar': 'jowar',
+    'bajra': 'bajra',
+    'barley': 'barley',
+    'foxtail millet': 'foxtail millet',
+    'little millet': 'little millet',
+    'barnyard millet': 'barnyard millet',
+    'arhar': 'toor dal',
+    'tur': 'toor dal',
+    'toor dal': 'toor dal',
+    'moong dal': 'moong dal',
+    'green gram dal': 'moong dal',
+    'urad dal': 'urad dal',
+    'black gram dal': 'urad dal',
+    'chana dal': 'chana dal',
+    'masoor dal': 'masoor dal',
+    'lentil': 'masoor dal',
+    'green gram': 'green gram',
+    'moong': 'green gram',
+    'black gram': 'black gram',
+    'urad': 'black gram',
+    'bengal gram': 'chickpeas',
+    'gram': 'chickpeas',
+    'chickpeas': 'chickpeas',
+    'kabuli chana': 'chickpeas',
+    'horse gram': 'horse gram',
+    'kulthi': 'horse gram',
+    'rajma': 'rajma',
+    'black pepper': 'black pepper',
+    'pepper ungarbled': 'black pepper',
+    'cardamom': 'cardamom',
+    'turmeric': 'turmeric',
+    'dry chillies': 'red chilli',
+    'red chilli': 'red chilli',
+    'chilli red': 'red chilli',
+    'cummin seed': 'cumin',
+    'cumin': 'cumin',
+    'jeera': 'cumin',
+    'coriander seed': 'coriander seeds',
+    'coriander seeds': 'coriander seeds',
+    'cloves': 'cloves',
+    'cinnamon': 'cinnamon',
+    'mustard': 'mustard seeds',
+    'mustard seeds': 'mustard seeds',
+    'methi seeds': 'fenugreek',
+    'fenugreek': 'fenugreek',
+    'arecanut': 'arecanut',
+    'betelnut': 'arecanut',
+    'coffee': 'coffee',
+    'tea': 'tea',
+    'cashewnuts': 'cashew nuts',
+    'cashew nuts': 'cashew nuts',
+    'cashew': 'cashew nuts',
+    'turnip': 'turnip',
+    'shalgam': 'turnip',
+    'yam': 'yam',
+    'suran': 'yam',
+    'colocasia': 'colocasia',
+    'arbi': 'colocasia',
+    'spring onion': 'spring onion',
+    'scallion': 'spring onion',
+    'broccoli': 'broccoli',
+    'lettuce': 'lettuce',
+    'celery': 'celery',
+    'zucchini': 'zucchini',
+    'elephant foot yam': 'elephant foot yam',
+    'chena': 'elephant foot yam',
+    'pointed gourd': 'pointed gourd',
+    'parwal': 'pointed gourd',
+    'ivy gourd': 'ivy gourd',
+    'tindora': 'ivy gourd',
+    'guar': 'cluster beans',
+    'indian beans': 'indian beans',
+    'val': 'indian beans',
+    'sem': 'indian beans',
+    'water chestnut': 'water chestnut',
+    'singhara': 'water chestnut',
+    'plum': 'plum',
+    'aloo bukhara': 'plum',
+    'fig': 'fig',
+    'anjeer': 'fig',
+    'passion fruit': 'passion fruit',
+    'krishna phal': 'passion fruit',
+    'wood apple': 'wood apple',
+    'bael': 'wood apple',
+    'karonda': 'karonda',
+    'phalsa': 'phalsa',
+    'falsa': 'phalsa',
+    'mulberry': 'mulberry',
+    'shahatoot': 'mulberry',
+    'loquat': 'loquat',
+    'star fruit': 'star fruit',
+    'carambola': 'star fruit',
+    'persimmon': 'persimmon',
+    'kodo millet': 'kodo millet',
+    'kodra': 'kodo millet',
+    'proso millet': 'proso millet',
+    'baragu': 'proso millet',
+    'brown rice': 'brown rice',
+    'black rice': 'black rice',
+    'pearl barley': 'pearl barley',
+    'quinoa': 'quinoa',
+    'amaranth grain': 'amaranth grain',
+    'rajgira': 'amaranth grain',
+    'buckwheat': 'buckwheat',
+    'kuttu': 'buckwheat',
+    'rye': 'rye',
+    'sorghum grain': 'sorghum grain',
+    'cowpea': 'cowpea',
+    'lobia': 'cowpea',
+    'field beans': 'field beans',
+    'moth bean': 'moth bean',
+    'matki': 'moth bean',
+    'grass pea': 'grass pea',
+    'khesari': 'grass pea',
+    'green chickpeas': 'green chickpeas',
+    'hara chana': 'green chickpeas',
+    'pigeon pea': 'pigeon pea',
+    'lathyrus': 'lathyrus',
+    'nutmeg': 'nutmeg',
+    'jaiphal': 'nutmeg',
+    'mace': 'mace',
+    'javitri': 'mace',
+    'star anise': 'star anise',
+    'chakra phool': 'star anise',
+    'tamarind': 'tamarind',
+    'imli': 'tamarind',
+    'poppy seeds': 'poppy seeds',
+    'khas khas': 'poppy seeds',
+    'saffron': 'saffron',
+    'kesar': 'saffron',
+    'ajwain': 'ajwain',
+    'carom seeds': 'ajwain',
+    'dill seeds': 'dill seeds',
+    'suva': 'dill seeds',
+    'sugarcane': 'sugarcane',
+    'ganna': 'sugarcane',
+    'cotton': 'cotton',
+    'kapas': 'cotton',
+    'groundnut': 'groundnut',
+    'peanut': 'groundnut',
+    'moongphali': 'groundnut',
+    'sesame': 'sesame',
+    'til': 'sesame',
+    'sunflower': 'sunflower',
+    'soybean': 'soybean',
+    'cocoa': 'cocoa',
+    'rubber': 'rubber',
+    'jute': 'jute',
+    'tobacco': 'tobacco',
+    'tambaku': 'tobacco',
+    'black gram whole': 'black gram whole',
+    'green gram whole': 'green gram whole',
+    'horse gram whole': 'horse gram whole',
+    'field pea': 'field pea',
+    'beans dry': 'beans dry',
+  };
+
+  if (aliasMap[cleaned]) return aliasMap[cleaned];
+
+  for (const [alias, canonical] of Object.entries(aliasMap)) {
+    if (cleaned.startsWith(`${alias} `) || cleaned.includes(` ${alias}`)) {
+      return canonical;
+    }
+  }
+
+  return cleaned;
+}
+
+export const STANDARD_COMMODITIES: CommodityCatalogItem[] = [
+  // VEGETABLES (44)
+  { name: 'Tomato', canonicalKey: 'tomato', category: 'Vegetables', aliases: ['Hybrid Tomato', 'Desi Tomato', 'Arka Rakshak'], defaultUnit: 'kg', seasonality: 'Year-round (Peak Kharif/Rabi)', recommendedStates: ['Karnataka', 'Andhra Pradesh', 'Maharashtra'] },
+  { name: 'Onion', canonicalKey: 'onion', category: 'Vegetables', aliases: ['Nashik Red Onion', 'Garwa', 'Bellary Onion'], defaultUnit: 'kg', seasonality: 'Rabi / Late Kharif', recommendedStates: ['Maharashtra', 'Karnataka', 'Madhya Pradesh'] },
+  { name: 'Potato', canonicalKey: 'potato', category: 'Vegetables', aliases: ['Kufri Jyoti', 'Chipsona', 'Aloo'], defaultUnit: 'kg', seasonality: 'Rabi (Nov–Mar)', recommendedStates: ['Uttar Pradesh', 'West Bengal', 'Karnataka'] },
+  { name: 'Carrot', canonicalKey: 'carrot', category: 'Vegetables', aliases: ['Ooty Carrot', 'Nantes Carrot', 'Gajar'], defaultUnit: 'kg', seasonality: 'Winter / Cool Hills', recommendedStates: ['Tamil Nadu', 'Karnataka', 'Haryana'] },
+  { name: 'Beetroot', canonicalKey: 'beetroot', category: 'Vegetables', aliases: ['Chukandar', 'Detroit Dark Red'], defaultUnit: 'kg', seasonality: 'Rabi / Mild Winter', recommendedStates: ['Karnataka', 'Maharashtra', 'Tamil Nadu'] },
+  { name: 'Cabbage', canonicalKey: 'cabbage', category: 'Vegetables', aliases: ['Patta Gobhi', 'Green Express', 'Elekosu'], defaultUnit: 'kg', seasonality: 'Cool Season / Year-round', recommendedStates: ['West Bengal', 'Karnataka', 'Odisha'] },
+  { name: 'Cauliflower', canonicalKey: 'cauliflower', category: 'Vegetables', aliases: ['Phool Gobhi', 'Hoo Kosu'], defaultUnit: 'kg', seasonality: 'Winter / Rabi', recommendedStates: ['West Bengal', 'Bihar', 'Karnataka'] },
+  { name: 'Brinjal', canonicalKey: 'brinjal', category: 'Vegetables', aliases: ['Eggplant', 'Baingan', 'Badanekayi'], defaultUnit: 'kg', seasonality: 'Year-round', recommendedStates: ['West Bengal', 'Karnataka', 'Odisha'] },
+  { name: 'Green chilli', canonicalKey: 'green chilli', category: 'Vegetables', aliases: ['Guntur Sannam', 'Hari Mirch', 'Hasiru Menasu'], defaultUnit: 'kg', seasonality: 'Year-round', recommendedStates: ['Andhra Pradesh', 'Karnataka', 'Madhya Pradesh'] },
+  { name: 'Capsicum', canonicalKey: 'capsicum', category: 'Vegetables', aliases: ['Bell Pepper', 'Shimla Mirch', 'Donda Menasu'], defaultUnit: 'kg', seasonality: 'Year-round / Polyhouse', recommendedStates: ['Karnataka', 'Himachal Pradesh', 'Maharashtra'] },
+  { name: 'Cucumber', canonicalKey: 'cucumber', category: 'Vegetables', aliases: ['Kheera', 'Southekayi', 'Mangalore Cucumber'], defaultUnit: 'kg', seasonality: 'Summer / Kharif', recommendedStates: ['Karnataka', 'Maharashtra', 'Haryana'] },
+  { name: 'Pumpkin', canonicalKey: 'pumpkin', category: 'Vegetables', aliases: ['Kaddu', 'Kumbalakayi'], defaultUnit: 'kg', seasonality: 'Kharif / Summer', recommendedStates: ['Karnataka', 'Odisha', 'Uttar Pradesh'] },
+  { name: 'Bitter gourd', canonicalKey: 'bitter gourd', category: 'Vegetables', aliases: ['Karela', 'Hagalakayi'], defaultUnit: 'kg', seasonality: 'Kharif / Summer', recommendedStates: ['Maharashtra', 'Karnataka', 'Kerala'] },
+  { name: 'Bottle gourd', canonicalKey: 'bottle gourd', category: 'Vegetables', aliases: ['Lauki', 'Sorekai'], defaultUnit: 'kg', seasonality: 'Summer / Kharif', recommendedStates: ['Uttar Pradesh', 'Karnataka', 'Bihar'] },
+  { name: 'Ridge gourd', canonicalKey: 'ridge gourd', category: 'Vegetables', aliases: ['Tori', 'Heerekayi'], defaultUnit: 'kg', seasonality: 'Kharif / Summer', recommendedStates: ['Karnataka', 'Andhra Pradesh', 'Maharashtra'] },
+  { name: 'Snake gourd', canonicalKey: 'snake gourd', category: 'Vegetables', aliases: ['Chichinda', 'Padavalakayi'], defaultUnit: 'kg', seasonality: 'Kharif / Monsoon', recommendedStates: ['Kerala', 'Karnataka', 'Tamil Nadu'] },
+  { name: 'Ladies finger', canonicalKey: 'ladies finger', category: 'Vegetables', aliases: ['Okra', 'Bhindi', 'Bendekayi'], defaultUnit: 'kg', seasonality: 'Summer / Kharif', recommendedStates: ['Gujarat', 'West Bengal', 'Karnataka'] },
+  { name: 'Drumstick', canonicalKey: 'drumstick', category: 'Vegetables', aliases: ['Moringa', 'Sahjan', 'Nuggekayi'], defaultUnit: 'kg', seasonality: 'Peak Feb–Jun', recommendedStates: ['Tamil Nadu', 'Karnataka', 'Andhra Pradesh'] },
+  { name: 'Green beans', canonicalKey: 'green beans', category: 'Vegetables', aliases: ['French Beans', 'Huralikayi'], defaultUnit: 'kg', seasonality: 'Year-round / Mild Climate', recommendedStates: ['Karnataka', 'Tamil Nadu', 'Maharashtra'] },
+  { name: 'Green peas', canonicalKey: 'green peas', category: 'Vegetables', aliases: ['Matar', 'Batani'], defaultUnit: 'kg', seasonality: 'Winter / Rabi', recommendedStates: ['Uttar Pradesh', 'Madhya Pradesh', 'Punjab'] },
+  { name: 'Radish', canonicalKey: 'radish', category: 'Vegetables', aliases: ['Mooli', 'Mullangi'], defaultUnit: 'kg', seasonality: 'Rabi / Year-round', recommendedStates: ['Haryana', 'Karnataka', 'West Bengal'] },
+  { name: 'Sweet potato', canonicalKey: 'sweet potato', category: 'Vegetables', aliases: ['Shakarkand', 'Genasu'], defaultUnit: 'kg', seasonality: 'Winter / Rabi', recommendedStates: ['Odisha', 'Kerala', 'Karnataka'] },
+  { name: 'Garlic', canonicalKey: 'garlic', category: 'Vegetables', aliases: ['Lahsun', 'Bellulli'], defaultUnit: 'kg', seasonality: 'Rabi (Feb–May Harvest)', recommendedStates: ['Madhya Pradesh', 'Rajasthan', 'Gujarat'] },
+  { name: 'Ginger', canonicalKey: 'ginger', category: 'Vegetables', aliases: ['Adrak', 'Shunti', 'Hassan Ginger'], defaultUnit: 'kg', seasonality: 'Kharif (Nov–Feb Harvest)', recommendedStates: ['Karnataka', 'Kerala', 'Assam'] },
+  { name: 'Spinach', canonicalKey: 'spinach', category: 'Vegetables', aliases: ['Palak', 'Palak Soppu'], defaultUnit: 'kg', seasonality: 'Year-round', recommendedStates: ['Karnataka', 'Maharashtra', 'Punjab'] },
+  { name: 'Coriander leaves', canonicalKey: 'coriander leaves', category: 'Vegetables', aliases: ['Dhania', 'Kothambari Soppu'], defaultUnit: 'kg', seasonality: 'Year-round', recommendedStates: ['Karnataka', 'Maharashtra', 'Tamil Nadu'] },
+  { name: 'Curry leaves', canonicalKey: 'curry leaves', category: 'Vegetables', aliases: ['Kadi Patta', 'Karibevu'], defaultUnit: 'kg', seasonality: 'Perennial', recommendedStates: ['Tamil Nadu', 'Karnataka', 'Kerala'] },
+  { name: 'Mushroom', canonicalKey: 'mushroom', category: 'Vegetables', aliases: ['Button Mushroom', 'Oyster Mushroom', 'Anabe'], defaultUnit: 'kg', seasonality: 'Controlled / Cool Season', recommendedStates: ['Haryana', 'Karnataka', 'Himachal Pradesh'] },
+  { name: 'Sweet corn', canonicalKey: 'sweet corn', category: 'Vegetables', aliases: ['Golden Corn', 'Bhutta'], defaultUnit: 'kg', seasonality: 'Kharif / Summer', recommendedStates: ['Karnataka', 'Maharashtra', 'Andhra Pradesh'] },
+
+  // FRUITS (36)
+  { name: 'Apple', canonicalKey: 'apple', category: 'Fruits', aliases: ['Royal Delicious', 'Kinnaur Apple', 'Seb'], defaultUnit: 'kg', seasonality: 'Aug–Nov (Cold Store Year-round)', recommendedStates: ['Himachal Pradesh', 'Jammu & Kashmir', 'Uttarakhand'] },
+  { name: 'Banana', canonicalKey: 'banana', category: 'Fruits', aliases: ['Robusta Banana', 'Yelakki', 'Nendran'], defaultUnit: 'dozen', seasonality: 'Year-round', recommendedStates: ['Andhra Pradesh', 'Maharashtra', 'Karnataka', 'Tamil Nadu'] },
+  { name: 'Mango', canonicalKey: 'mango', category: 'Fruits', aliases: ['Alphonso', 'Kesar', 'Badami', 'Banganapalli'], defaultUnit: 'dozen', seasonality: 'Summer (Mar–Jul)', recommendedStates: ['Maharashtra', 'Karnataka', 'Andhra Pradesh', 'Uttar Pradesh'] },
+  { name: 'Orange', canonicalKey: 'orange', category: 'Fruits', aliases: ['Nagpur Santra', 'Coorg Mandarin'], defaultUnit: 'kg', seasonality: 'Nov–Mar', recommendedStates: ['Maharashtra', 'Karnataka', 'Madhya Pradesh'] },
+  { name: 'Grapes', canonicalKey: 'grapes', category: 'Fruits', aliases: ['Thompson Seedless', 'Nashik Black'], defaultUnit: 'kg', seasonality: 'Jan–Apr', recommendedStates: ['Maharashtra', 'Karnataka', 'Tamil Nadu'] },
+  { name: 'Watermelon', canonicalKey: 'watermelon', category: 'Fruits', aliases: ['Kiran', 'Sugar Baby', 'Kallangadi'], defaultUnit: 'kg', seasonality: 'Summer (Feb–Jun)', recommendedStates: ['Karnataka', 'Andhra Pradesh', 'Uttar Pradesh'] },
+  { name: 'Muskmelon', canonicalKey: 'muskmelon', category: 'Fruits', aliases: ['Kharbooja', 'Karbuja'], defaultUnit: 'kg', seasonality: 'Summer (Mar–Jun)', recommendedStates: ['Uttar Pradesh', 'Karnataka', 'Andhra Pradesh'] },
+  { name: 'Pineapple', canonicalKey: 'pineapple', category: 'Fruits', aliases: ['Vazhakulam Pineapple', 'Ananas'], defaultUnit: 'kg', seasonality: 'Peak May–Aug & Dec–Jan', recommendedStates: ['Kerala', 'Karnataka', 'West Bengal'] },
+  { name: 'Papaya', canonicalKey: 'papaya', category: 'Fruits', aliases: ['Red Lady', 'Taiwan 786', 'Parangi'], defaultUnit: 'kg', seasonality: 'Year-round', recommendedStates: ['Andhra Pradesh', 'Gujarat', 'Karnataka'] },
+  { name: 'Pomegranate', canonicalKey: 'pomegranate', category: 'Fruits', aliases: ['Bhagwa Anar', 'Dalimba'], defaultUnit: 'kg', seasonality: 'Year-round (Bahar cycles)', recommendedStates: ['Maharashtra', 'Karnataka', 'Gujarat'] },
+  { name: 'Guava', canonicalKey: 'guava', category: 'Fruits', aliases: ['Allahabad Safeda', 'Taiwan Pink', 'Seebe'], defaultUnit: 'kg', seasonality: 'Aug–Mar', recommendedStates: ['Uttar Pradesh', 'Madhya Pradesh', 'Karnataka'] },
+  { name: 'Sapota', canonicalKey: 'sapota', category: 'Fruits', aliases: ['Chikoo', 'Kalipatti Sapota'], defaultUnit: 'kg', seasonality: 'Peak Jan–May & Oct–Dec', recommendedStates: ['Karnataka', 'Gujarat', 'Maharashtra'] },
+  { name: 'Jackfruit', canonicalKey: 'jackfruit', category: 'Fruits', aliases: ['Kathal', 'Halasinahannu'], defaultUnit: 'kg', seasonality: 'Apr–Aug', recommendedStates: ['Karnataka', 'Kerala', 'Tamil Nadu'] },
+  { name: 'Coconut', canonicalKey: 'coconut', category: 'Fruits', aliases: ['Dry Coconut', 'Tiptur Copra', 'Thenginakayi'], defaultUnit: 'dozen', seasonality: 'Perennial', recommendedStates: ['Karnataka', 'Kerala', 'Tamil Nadu'] },
+  { name: 'Tender coconut', canonicalKey: 'tender coconut', category: 'Fruits', aliases: ['Elaneer', 'Nariyal Pani', 'Maddur Tender Coconut'], defaultUnit: 'dozen', seasonality: 'Perennial', recommendedStates: ['Karnataka', 'Kerala', 'Tamil Nadu'] },
+  { name: 'Strawberry', canonicalKey: 'strawberry', category: 'Fruits', aliases: ['Mahabaleshwar Strawberry', 'Winter Dawn'], defaultUnit: 'kg', seasonality: 'Dec–Mar', recommendedStates: ['Maharashtra', 'Himachal Pradesh', 'Uttarakhand'] },
+  { name: 'Dragon fruit', canonicalKey: 'dragon fruit', category: 'Fruits', aliases: ['Kamalam', 'Pitaya'], defaultUnit: 'kg', seasonality: 'Jun–Nov', recommendedStates: ['Maharashtra', 'Gujarat', 'Karnataka'] },
+  { name: 'Custard apple', canonicalKey: 'custard apple', category: 'Fruits', aliases: ['Sitaphal', 'Seethaphala'], defaultUnit: 'kg', seasonality: 'Sep–Dec', recommendedStates: ['Maharashtra', 'Karnataka', 'Telangana'] },
+  { name: 'Sweet lime', canonicalKey: 'sweet lime', category: 'Fruits', aliases: ['Mosambi', 'Mausambi'], defaultUnit: 'kg', seasonality: 'Aug–Mar', recommendedStates: ['Maharashtra', 'Andhra Pradesh', 'Telangana'] },
+  { name: 'Lemon', canonicalKey: 'lemon', category: 'Fruits', aliases: ['Kagzi Nimbu', 'Nimbehannu'], defaultUnit: 'kg', seasonality: 'Year-round', recommendedStates: ['Andhra Pradesh', 'Gujarat', 'Karnataka'] },
+  { name: 'Avocado', canonicalKey: 'avocado', category: 'Fruits', aliases: ['Coorg Butter Fruit', 'Hass Avocado'], defaultUnit: 'kg', seasonality: 'Jun–Oct', recommendedStates: ['Karnataka', 'Tamil Nadu', 'Kerala'] },
+  { name: 'Litchi', canonicalKey: 'litchi', category: 'Fruits', aliases: ['Shahi Litchi', 'Muzaffarpur Litchi'], defaultUnit: 'kg', seasonality: 'May–Jun', recommendedStates: ['Bihar', 'West Bengal', 'Uttarakhand'] },
+  { name: 'Jamun', canonicalKey: 'jamun', category: 'Fruits', aliases: ['Nerale Hannu', 'Black Plum'], defaultUnit: 'kg', seasonality: 'May–Jul', recommendedStates: ['Karnataka', 'Maharashtra', 'Uttar Pradesh'] },
+  { name: 'Dates', canonicalKey: 'dates', category: 'Fruits', aliases: ['Barhi Khajoor', 'Kutch Dates'], defaultUnit: 'kg', seasonality: 'Jul–Sep', recommendedStates: ['Gujarat', 'Rajasthan'] },
+  { name: 'Pear', canonicalKey: 'pear', category: 'Fruits', aliases: ['Nashpati', 'Babugosha'], defaultUnit: 'kg', seasonality: 'Jul–Oct', recommendedStates: ['Jammu & Kashmir', 'Himachal Pradesh', 'Punjab'] },
+  { name: 'Kiwi', canonicalKey: 'kiwi', category: 'Fruits', aliases: ['Hayward Kiwi', 'Ziro Kiwi'], defaultUnit: 'kg', seasonality: 'Oct–Dec', recommendedStates: ['Arunachal Pradesh', 'Himachal Pradesh', 'Sikkim'] },
+
+  // GRAINS & MILLETS (21)
+  { name: 'Rice', canonicalKey: 'rice', category: 'Grains', aliases: ['Sona Masoori', 'Basmati 1121', 'Ponni'], defaultUnit: 'kg', seasonality: 'Kharif / Rabi Harvest', recommendedStates: ['Karnataka', 'Punjab', 'Andhra Pradesh', 'West Bengal'] },
+  { name: 'Paddy', canonicalKey: 'paddy', category: 'Grains', aliases: ['Paddy Common', 'Dhan', 'Bhatta'], defaultUnit: 'quintal', seasonality: 'Kharif (Nov–Jan) / Summer', recommendedStates: ['Karnataka', 'Punjab', 'Telangana', 'Odisha'] },
+  { name: 'Wheat', canonicalKey: 'wheat', category: 'Grains', aliases: ['Sharbati', 'Lokwan', 'Durum'], defaultUnit: 'quintal', seasonality: 'Rabi (Mar–May Harvest)', recommendedStates: ['Madhya Pradesh', 'Punjab', 'Uttar Pradesh'] },
+  { name: 'Maize', canonicalKey: 'maize', category: 'Grains', aliases: ['Corn', 'Makka', 'Mekkajola'], defaultUnit: 'quintal', seasonality: 'Kharif / Rabi', recommendedStates: ['Karnataka', 'Madhya Pradesh', 'Bihar'] },
+  { name: 'Ragi', canonicalKey: 'ragi', category: 'Grains', aliases: ['Finger Millet', 'Mandua', 'Indaf-9'], defaultUnit: 'quintal', seasonality: 'Kharif (Nov–Jan Harvest)', recommendedStates: ['Karnataka', 'Tamil Nadu', 'Uttarakhand'] },
+  { name: 'Jowar', canonicalKey: 'jowar', category: 'Grains', aliases: ['Sorghum', 'Maldandi', 'Jola'], defaultUnit: 'quintal', seasonality: 'Rabi / Kharif', recommendedStates: ['Maharashtra', 'Karnataka', 'Rajasthan'] },
+  { name: 'Bajra', canonicalKey: 'bajra', category: 'Grains', aliases: ['Pearl Millet', 'Sajje'], defaultUnit: 'quintal', seasonality: 'Kharif', recommendedStates: ['Rajasthan', 'Uttar Pradesh', 'Karnataka'] },
+  { name: 'Barley', canonicalKey: 'barley', category: 'Grains', aliases: ['Jau', 'Feed/Malt Barley'], defaultUnit: 'quintal', seasonality: 'Rabi', recommendedStates: ['Rajasthan', 'Uttar Pradesh', 'Haryana'] },
+  { name: 'Foxtail millet', canonicalKey: 'foxtail millet', category: 'Grains', aliases: ['Navane', 'Kangni', 'Korra'], defaultUnit: 'kg', seasonality: 'Kharif', recommendedStates: ['Karnataka', 'Andhra Pradesh', 'Tamil Nadu'] },
+  { name: 'Little millet', canonicalKey: 'little millet', category: 'Grains', aliases: ['Same', 'Kutki', 'Samai'], defaultUnit: 'kg', seasonality: 'Kharif', recommendedStates: ['Karnataka', 'Madhya Pradesh', 'Tamil Nadu'] },
+  { name: 'Barnyard millet', canonicalKey: 'barnyard millet', category: 'Grains', aliases: ['Oodalu', 'Sanwa', 'Kuthiraivali'], defaultUnit: 'kg', seasonality: 'Kharif', recommendedStates: ['Uttarakhand', 'Tamil Nadu', 'Karnataka'] },
+
+  // PULSES (17)
+  { name: 'Toor dal', canonicalKey: 'toor dal', category: 'Pulses', aliases: ['Arhar Dal', 'Red Gram', 'Togari Bele'], defaultUnit: 'kg', seasonality: 'Kharif (Dec–Feb Harvest)', recommendedStates: ['Karnataka', 'Maharashtra', 'Madhya Pradesh'] },
+  { name: 'Moong dal', canonicalKey: 'moong dal', category: 'Pulses', aliases: ['Split Green Gram', 'Hesaru Bele'], defaultUnit: 'kg', seasonality: 'Kharif / Summer', recommendedStates: ['Rajasthan', 'Karnataka', 'Maharashtra'] },
+  { name: 'Urad dal', canonicalKey: 'urad dal', category: 'Pulses', aliases: ['Black Matpe', 'Uddina Bele'], defaultUnit: 'kg', seasonality: 'Kharif / Rabi', recommendedStates: ['Madhya Pradesh', 'Andhra Pradesh', 'Karnataka'] },
+  { name: 'Chana dal', canonicalKey: 'chana dal', category: 'Pulses', aliases: ['Bengal Gram Split', 'Kadle Bele'], defaultUnit: 'kg', seasonality: 'Rabi (Feb–Apr Harvest)', recommendedStates: ['Madhya Pradesh', 'Rajasthan', 'Karnataka'] },
+  { name: 'Masoor dal', canonicalKey: 'masoor dal', category: 'Pulses', aliases: ['Red Lentil', 'Masur'], defaultUnit: 'kg', seasonality: 'Rabi', recommendedStates: ['Madhya Pradesh', 'Uttar Pradesh', 'Bihar'] },
+  { name: 'Green gram', canonicalKey: 'green gram', category: 'Pulses', aliases: ['Whole Moong', 'Hesarukalu'], defaultUnit: 'kg', seasonality: 'Kharif / Zaid', recommendedStates: ['Rajasthan', 'Maharashtra', 'Karnataka'] },
+  { name: 'Black gram', canonicalKey: 'black gram', category: 'Pulses', aliases: ['Whole Urad', 'Uddinakalu'], defaultUnit: 'kg', seasonality: 'Kharif / Rabi', recommendedStates: ['Madhya Pradesh', 'Tamil Nadu', 'Karnataka'] },
+  { name: 'Chickpeas', canonicalKey: 'chickpeas', category: 'Pulses', aliases: ['Bengal Gram', 'Desi Chana', 'Kabuli Chana'], defaultUnit: 'kg', seasonality: 'Rabi', recommendedStates: ['Madhya Pradesh', 'Maharashtra', 'Karnataka'] },
+  { name: 'Horse gram', canonicalKey: 'horse gram', category: 'Pulses', aliases: ['Huruli', 'Kulthi', 'Kollu'], defaultUnit: 'kg', seasonality: 'Late Kharif / Rabi', recommendedStates: ['Karnataka', 'Tamil Nadu', 'Odisha'] },
+  { name: 'Rajma', canonicalKey: 'rajma', category: 'Pulses', aliases: ['Red Kidney Beans', 'Chitra Rajma'], defaultUnit: 'kg', seasonality: 'Kharif / Rabi', recommendedStates: ['Jammu & Kashmir', 'Himachal Pradesh', 'Maharashtra'] },
+
+  // SPICES & PLANTATION CROPS (22)
+  { name: 'Black pepper', canonicalKey: 'black pepper', category: 'Spices', aliases: ['Malabar Tellicherry', 'Kali Mirch', 'Karimenasu'], defaultUnit: 'kg', seasonality: 'Dec–Mar Harvest', recommendedStates: ['Karnataka', 'Kerala', 'Tamil Nadu'] },
+  { name: 'Cardamom', canonicalKey: 'cardamom', category: 'Spices', aliases: ['Green Elaichi', 'Yalakki'], defaultUnit: 'kg', seasonality: 'Aug–Feb Pickings', recommendedStates: ['Kerala', 'Karnataka', 'Sikkim'] },
+  { name: 'Turmeric', canonicalKey: 'turmeric', category: 'Spices', aliases: ['Erode Haldi', 'Salem Finger', 'Arishina'], defaultUnit: 'kg', seasonality: 'Jan–Mar Harvest', recommendedStates: ['Telangana', 'Maharashtra', 'Tamil Nadu', 'Karnataka'] },
+  { name: 'Red chilli', canonicalKey: 'red chilli', category: 'Spices', aliases: ['Byadagi Chilli', 'Guntur Teja', 'Lal Mirch'], defaultUnit: 'kg', seasonality: 'Dec–Mar Harvest', recommendedStates: ['Karnataka', 'Andhra Pradesh', 'Telangana'] },
+  { name: 'Cumin', canonicalKey: 'cumin', category: 'Spices', aliases: ['Jeera', 'Unjha Jeera', 'Jeerige'], defaultUnit: 'kg', seasonality: 'Rabi (Feb–Apr Harvest)', recommendedStates: ['Gujarat', 'Rajasthan'] },
+  { name: 'Coriander seeds', canonicalKey: 'coriander seeds', category: 'Spices', aliases: ['Dhania', 'Kothambari Beeja'], defaultUnit: 'kg', seasonality: 'Rabi (Feb–Apr Harvest)', recommendedStates: ['Rajasthan', 'Madhya Pradesh', 'Gujarat'] },
+  { name: 'Cloves', canonicalKey: 'cloves', category: 'Spices', aliases: ['Laung', 'Lavanga'], defaultUnit: 'kg', seasonality: 'Dec–Feb Harvest', recommendedStates: ['Tamil Nadu', 'Kerala', 'Karnataka'] },
+  { name: 'Cinnamon', canonicalKey: 'cinnamon', category: 'Spices', aliases: ['Dalchini', 'Chakke'], defaultUnit: 'kg', seasonality: 'May–Nov Harvest', recommendedStates: ['Kerala', 'Karnataka', 'Tamil Nadu'] },
+  { name: 'Mustard seeds', canonicalKey: 'mustard seeds', category: 'Spices', aliases: ['Rai', 'Sarson', 'Sasive'], defaultUnit: 'kg', seasonality: 'Rabi (Feb–Apr Harvest)', recommendedStates: ['Rajasthan', 'Haryana', 'Madhya Pradesh'] },
+  { name: 'Fenugreek', canonicalKey: 'fenugreek', category: 'Spices', aliases: ['Methi Seeds', 'Menthe'], defaultUnit: 'kg', seasonality: 'Rabi (Mar–Apr Harvest)', recommendedStates: ['Rajasthan', 'Gujarat', 'Madhya Pradesh'] },
+  { name: 'Arecanut', canonicalKey: 'arecanut', category: 'Spices', aliases: ['Chali Supari', 'Rashi Betelnut', 'Adike'], defaultUnit: 'quintal', seasonality: 'Nov–Mar Harvest', recommendedStates: ['Karnataka', 'Kerala', 'Assam'] },
+  { name: 'Coffee', canonicalKey: 'coffee', category: 'Spices', aliases: ['Coorg Arabica', 'Chikmagalur Robusta'], defaultUnit: 'kg', seasonality: 'Nov–Mar Harvest', recommendedStates: ['Karnataka', 'Kerala', 'Tamil Nadu'] },
+  { name: 'Tea', canonicalKey: 'tea', category: 'Spices', aliases: ['Assam CTC', 'Nilgiri Orthodox'], defaultUnit: 'kg', seasonality: 'Mar–Nov Flush', recommendedStates: ['Assam', 'West Bengal', 'Tamil Nadu'] },
+  { name: 'Cashew nuts', canonicalKey: 'cashew nuts', category: 'Spices', aliases: ['Mangaluru W240 Cashew', 'Gerubeeja'], defaultUnit: 'kg', seasonality: 'Feb–May Harvest', recommendedStates: ['Maharashtra', 'Karnataka', 'Kerala', 'Goa'] },
+
+  // ADDITIONAL VEGETABLES (15) — running total 44
+  { name: 'Turnip', canonicalKey: 'turnip', category: 'Vegetables', aliases: ['Shalgam', 'Colambu'], defaultUnit: 'kg', seasonality: 'Winter / Rabi', recommendedStates: ['Punjab', 'Haryana', 'Karnataka'] },
+  { name: 'Yam', canonicalKey: 'yam', category: 'Vegetables', aliases: ['Suran', 'Kand', 'Senai Kizhangu'], defaultUnit: 'kg', seasonality: 'Kharif / Summer', recommendedStates: ['West Bengal', 'Odisha', 'Kerala', 'Karnataka'] },
+  { name: 'Colocasia', canonicalKey: 'colocasia', category: 'Vegetables', aliases: ['Arbi', 'Arvi', 'Chembu'], defaultUnit: 'kg', seasonality: 'Monsoon / Kharif', recommendedStates: ['Kerala', 'Tamil Nadu', 'West Bengal', 'Bihar'] },
+  { name: 'Spring onion', canonicalKey: 'spring onion', category: 'Vegetables', aliases: ['Scallion', 'Hara Pyaz', 'Eerulli'], defaultUnit: 'kg', seasonality: 'Year-round', recommendedStates: ['Karnataka', 'Maharashtra', 'Punjab'] },
+  { name: 'Broccoli', canonicalKey: 'broccoli', category: 'Vegetables', aliases: ['Green Broccoli', 'Fiesta'], defaultUnit: 'kg', seasonality: 'Cool Winter', recommendedStates: ['Karnataka', 'West Bengal', 'Himachal Pradesh'] },
+  { name: 'Lettuce', canonicalKey: 'lettuce', category: 'Vegetables', aliases: ['Salad Patta', 'Iceberg Lettuce'], defaultUnit: 'kg', seasonality: 'Cool Season', recommendedStates: ['Karnataka', 'Himachal Pradesh', 'Maharashtra'] },
+  { name: 'Celery', canonicalKey: 'celery', category: 'Vegetables', aliases: ['Ajmoda', 'Celery Stalk'], defaultUnit: 'kg', seasonality: 'Cool Winter', recommendedStates: ['Karnataka', 'Punjab', 'Haryana'] },
+  { name: 'Zucchini', canonicalKey: 'zucchini', category: 'Vegetables', aliases: ['Courgette', 'Japanese Cucumber'], defaultUnit: 'kg', seasonality: 'Summer / Monsoon', recommendedStates: ['Karnataka', 'Tamil Nadu', 'Maharashtra'] },
+  { name: 'Elephant foot yam', canonicalKey: 'elephant foot yam', category: 'Vegetables', aliases: ['Suran', 'Ol', 'Chena'], defaultUnit: 'kg', seasonality: 'Kharif', recommendedStates: ['West Bengal', 'Odisha', 'Kerala'] },
+  { name: 'Pointed gourd', canonicalKey: 'pointed gourd', category: 'Vegetables', aliases: ['Parwal', 'Potol', 'Kaya'], defaultUnit: 'kg', seasonality: 'Summer / Monsoon', recommendedStates: ['West Bengal', 'Bihar', 'Uttar Pradesh'] },
+  { name: 'Ivy gourd', canonicalKey: 'ivy gourd', category: 'Vegetables', aliases: ['Tindora', 'Kovakka', 'Dondakai'], defaultUnit: 'kg', seasonality: 'Year-round', recommendedStates: ['Kerala', 'Tamil Nadu', 'Karnataka'] },
+  { name: 'Cluster beans', canonicalKey: 'cluster beans', category: 'Vegetables', aliases: ['Guar', 'Gorikayi'], defaultUnit: 'kg', seasonality: 'Kharif / Summer', recommendedStates: ['Rajasthan', 'Gujarat', 'Karnataka'] },
+  { name: 'Indian beans', canonicalKey: 'indian beans', category: 'Vegetables', aliases: ['Val', 'Sem', 'Hyacinth Beans'], defaultUnit: 'kg', seasonality: 'Winter / Rabi', recommendedStates: ['Maharashtra', 'Karnataka', 'Gujarat'] },
+  { name: 'Water chestnut', canonicalKey: 'water chestnut', category: 'Vegetables', aliases: ['Singhara', 'Paniphal'], defaultUnit: 'kg', seasonality: 'Monsoon / Post-Monsoon', recommendedStates: ['Uttar Pradesh', 'Bihar', 'West Bengal'] },
+
+  // ADDITIONAL FRUITS (10) — running total 36
+  { name: 'Plum', canonicalKey: 'plum', category: 'Fruits', aliases: ['Aloo Bukhara', 'Alubukhara'], defaultUnit: 'kg', seasonality: 'May–Jul', recommendedStates: ['Himachal Pradesh', 'Jammu & Kashmir', 'Uttarakhand'] },
+  { name: 'Fig', canonicalKey: 'fig', category: 'Fruits', aliases: ['Anjeer', 'Athi Pallu'], defaultUnit: 'kg', seasonality: 'Feb–May & Aug–Oct', recommendedStates: ['Maharashtra', 'Gujarat', 'Tamil Nadu'] },
+  { name: 'Passion fruit', canonicalKey: 'passion fruit', category: 'Fruits', aliases: ['Krishna Phal', 'Granadilla'], defaultUnit: 'kg', seasonality: 'Year-round', recommendedStates: ['Kerala', 'Karnataka', 'Tamil Nadu', 'Northeast India'] },
+  { name: 'Wood apple', canonicalKey: 'wood apple', category: 'Fruits', aliases: ['Bael', 'Bilva', 'Mare Hannu'], defaultUnit: 'kg', seasonality: 'Mar–Jul', recommendedStates: ['Karnataka', 'Maharashtra', 'Tamil Nadu', 'Odisha'] },
+  { name: 'Karonda', canonicalKey: 'karonda', category: 'Fruits', aliases: ['Carissa', 'Bengal Currant'], defaultUnit: 'kg', seasonality: 'May–Jul', recommendedStates: ['Rajasthan', 'Gujarat', 'Maharashtra'] },
+  { name: 'Phalsa', canonicalKey: 'phalsa', category: 'Fruits', aliases: ['Falsa', 'Indian Sherbet Berry'], defaultUnit: 'kg', seasonality: 'May–Jun', recommendedStates: ['Punjab', 'Haryana', 'Uttar Pradesh'] },
+  { name: 'Mulberry', canonicalKey: 'mulberry', category: 'Fruits', aliases: ['Shahatoot', 'Tuti'], defaultUnit: 'kg', seasonality: 'Feb–Apr', recommendedStates: ['Karnataka', 'Andhra Pradesh', 'Himachal Pradesh'] },
+  { name: 'Loquat', canonicalKey: 'loquat', category: 'Fruits', aliases: ['Lukat', 'Japanese Plum'], defaultUnit: 'kg', seasonality: 'Mar–May', recommendedStates: ['Himachal Pradesh', 'Uttarakhand', 'Maharashtra'] },
+  { name: 'Star fruit', canonicalKey: 'star fruit', category: 'Fruits', aliases: ['Carambola', 'Kamrakh'], defaultUnit: 'kg', seasonality: 'Year-round', recommendedStates: ['Kerala', 'Karnataka', 'Tamil Nadu'] },
+  { name: 'Persimmon', canonicalKey: 'persimmon', category: 'Fruits', aliases: ['Japani Phal'], defaultUnit: 'kg', seasonality: 'Oct–Dec', recommendedStates: ['Himachal Pradesh', 'Jammu & Kashmir', 'Uttarakhand'] },
+
+  // ADDITIONAL GRAINS & MILLETS (10) — running total 21
+  { name: 'Kodo millet', canonicalKey: 'kodo millet', category: 'Grains', aliases: ['Kodra', 'Harka', 'Varagu'], defaultUnit: 'kg', seasonality: 'Kharif', recommendedStates: ['Karnataka', 'Madhya Pradesh', 'Tamil Nadu'] },
+  { name: 'Proso millet', canonicalKey: 'proso millet', category: 'Grains', aliases: ['Baragu', 'Chena', 'Barri'], defaultUnit: 'kg', seasonality: 'Kharif', recommendedStates: ['Karnataka', 'Andhra Pradesh', 'Tamil Nadu'] },
+  { name: 'Brown rice', canonicalKey: 'brown rice', category: 'Grains', aliases: ['Unpolished Rice', 'Whole Grain Rice'], defaultUnit: 'kg', seasonality: 'Kharif / Rabi Harvest', recommendedStates: ['Karnataka', 'Punjab', 'West Bengal'] },
+  { name: 'Black rice', canonicalKey: 'black rice', category: 'Grains', aliases: ['Forbidden Rice', 'Chakhao'], defaultUnit: 'kg', seasonality: 'Kharif Harvest', recommendedStates: ['Manipur', 'Assam', 'West Bengal'] },
+  { name: 'Pearl barley', canonicalKey: 'pearl barley', category: 'Grains', aliases: ['Jau', 'Barley Grain'], defaultUnit: 'kg', seasonality: 'Rabi', recommendedStates: ['Rajasthan', 'Uttar Pradesh', 'Haryana'] },
+  { name: 'Quinoa', canonicalKey: 'quinoa', category: 'Grains', aliases: ['Super Grain', 'Kinwa'], defaultUnit: 'kg', seasonality: 'Winter / Rabi', recommendedStates: ['Karnataka', 'Tamil Nadu', 'Andhra Pradesh'] },
+  { name: 'Amaranth grain', canonicalKey: 'amaranth grain', category: 'Grains', aliases: ['Rajgira', 'Chaulai', 'Thotakura'], defaultUnit: 'kg', seasonality: 'Kharif / Summer', recommendedStates: ['Maharashtra', 'Karnataka', 'Tamil Nadu'] },
+  { name: 'Buckwheat', canonicalKey: 'buckwheat', category: 'Grains', aliases: ['Kuttu', 'Paruppu'], defaultUnit: 'kg', seasonality: 'Kharif / Rabi', recommendedStates: ['Himachal Pradesh', 'Uttarakhand', 'Jammu & Kashmir'] },
+  { name: 'Rye', canonicalKey: 'rye', category: 'Grains', aliases: ['Rye Grain'], defaultUnit: 'kg', seasonality: 'Rabi / Cool Climate', recommendedStates: ['Himachal Pradesh', 'Uttarakhand'] },
+  { name: 'Sorghum grain', canonicalKey: 'sorghum grain', category: 'Grains', aliases: ['Jowar Grain', 'Millet Jola'], defaultUnit: 'quintal', seasonality: 'Rabi / Kharif', recommendedStates: ['Maharashtra', 'Karnataka', 'Rajasthan'] },
+
+  // ADDITIONAL PULSES (7) — running total 17
+  { name: 'Cowpea', canonicalKey: 'cowpea', category: 'Pulses', aliases: ['Lobia', 'Alasande'], defaultUnit: 'kg', seasonality: 'Kharif / Summer', recommendedStates: ['Karnataka', 'Maharashtra', 'Tamil Nadu'] },
+  { name: 'Field beans', canonicalKey: 'field beans', category: 'Pulses', aliases: ['Sem', 'Val', 'Indian Beans'], defaultUnit: 'kg', seasonality: 'Winter / Rabi', recommendedStates: ['Maharashtra', 'Karnataka', 'Gujarat'] },
+  { name: 'Moth bean', canonicalKey: 'moth bean', category: 'Pulses', aliases: ['Matki', 'Dew Bean'], defaultUnit: 'kg', seasonality: 'Kharif', recommendedStates: ['Rajasthan', 'Maharashtra', 'Gujarat'] },
+  { name: 'Grass pea', canonicalKey: 'grass pea', category: 'Pulses', aliases: ['Khesari', 'Teora'], defaultUnit: 'kg', seasonality: 'Rabi', recommendedStates: ['West Bengal', 'Bihar', 'Uttar Pradesh'] },
+  { name: 'Green chickpeas', canonicalKey: 'green chickpeas', category: 'Pulses', aliases: ['Hara Chana', 'Hiru Kadle'], defaultUnit: 'kg', seasonality: 'Rabi (Feb–Apr Harvest)', recommendedStates: ['Madhya Pradesh', 'Maharashtra', 'Karnataka'] },
+  { name: 'Pigeon pea', canonicalKey: 'pigeon pea', category: 'Pulses', aliases: ['Arhar', 'Tur', 'Togari Bele'], defaultUnit: 'kg', seasonality: 'Kharif (Dec–Feb Harvest)', recommendedStates: ['Karnataka', 'Maharashtra', 'Madhya Pradesh'] },
+  { name: 'Lathyrus', canonicalKey: 'lathyrus', category: 'Pulses', aliases: ['Khesari Dal', 'Teora'], defaultUnit: 'kg', seasonality: 'Rabi', recommendedStates: ['West Bengal', 'Bihar', 'Uttar Pradesh'] },
+
+  // ADDITIONAL SPICES (8) — running total 22
+  { name: 'Nutmeg', canonicalKey: 'nutmeg', category: 'Spices', aliases: ['Jaiphal', 'Jatikkai'], defaultUnit: 'kg', seasonality: 'Year-round', recommendedStates: ['Kerala', 'Karnataka', 'Tamil Nadu'] },
+  { name: 'Mace', canonicalKey: 'mace', category: 'Spices', aliases: ['Javitri', 'Japatri'], defaultUnit: 'kg', seasonality: 'Year-round', recommendedStates: ['Kerala', 'Karnataka', 'Tamil Nadu'] },
+  { name: 'Star anise', canonicalKey: 'star anise', category: 'Spices', aliases: ['Chakra Phool', 'Badian'], defaultUnit: 'kg', seasonality: 'Year-round', recommendedStates: ['Arunachal Pradesh', 'Assam', 'Sikkim'] },
+  { name: 'Tamarind', canonicalKey: 'tamarind', category: 'Spices', aliases: ['Imli', 'Hunse'], defaultUnit: 'kg', seasonality: 'Feb–May Harvest', recommendedStates: ['Karnataka', 'Maharashtra', 'Tamil Nadu', 'Kerala'] },
+  { name: 'Poppy seeds', canonicalKey: 'poppy seeds', category: 'Spices', aliases: ['Khus Khus', 'Gasagase'], defaultUnit: 'kg', seasonality: 'Rabi / Summer', recommendedStates: ['Madhya Pradesh', 'Rajasthan', 'Uttar Pradesh'] },
+  { name: 'Saffron', canonicalKey: 'saffron', category: 'Spices', aliases: ['Kesar', 'Zafran'], defaultUnit: 'kg', seasonality: 'Oct–Nov Harvest', recommendedStates: ['Jammu & Kashmir'] },
+  { name: 'Ajwain', canonicalKey: 'ajwain', category: 'Spices', aliases: ['Carom Seeds', 'Oma'], defaultUnit: 'kg', seasonality: 'Rabi (Feb–Apr Harvest)', recommendedStates: ['Rajasthan', 'Gujarat', 'Madhya Pradesh'] },
+  { name: 'Dill seeds', canonicalKey: 'dill seeds', category: 'Spices', aliases: ['Suva', 'Shepu'], defaultUnit: 'kg', seasonality: 'Winter / Rabi', recommendedStates: ['Gujarat', 'Maharashtra', 'Rajasthan'] },
+
+  // COMMERCIAL & PLANTATION CROPS (15) — running total 15
+  { name: 'Sugarcane', canonicalKey: 'sugarcane', category: 'Other', aliases: ['Ganna', 'Kabbu', 'Sarkara'], defaultUnit: 'quintal', seasonality: 'Year-round', recommendedStates: ['Uttar Pradesh', 'Maharashtra', 'Karnataka', 'Tamil Nadu'] },
+  { name: 'Cotton', canonicalKey: 'cotton', category: 'Other', aliases: ['Kapas', 'Hatti', 'Paruthi'], defaultUnit: 'quintal', seasonality: 'Kharif / Rabi', recommendedStates: ['Gujarat', 'Maharashtra', 'Telangana', 'Punjab'] },
+  { name: 'Groundnut', canonicalKey: 'groundnut', category: 'Spices', aliases: ['Peanut', 'Moongphali', 'Kadale'], defaultUnit: 'kg', seasonality: 'Kharif / Rabi', recommendedStates: ['Gujarat', 'Tamil Nadu', 'Andhra Pradesh', 'Karnataka'] },
+  { name: 'Sesame', canonicalKey: 'sesame', category: 'Spices', aliases: ['Til', 'Gingelly', 'Ellu'], defaultUnit: 'kg', seasonality: 'Kharif / Rabi', recommendedStates: ['Rajasthan', 'Gujarat', 'Tamil Nadu', 'West Bengal'] },
+  { name: 'Sunflower', canonicalKey: 'sunflower', category: 'Spices', aliases: ['Surajmukhi', 'Suryakanthi'], defaultUnit: 'kg', seasonality: 'Kharif / Rabi', recommendedStates: ['Karnataka', 'Andhra Pradesh', 'Maharashtra', 'Odisha'] },
+  { name: 'Soybean', canonicalKey: 'soybean', category: 'Pulses', aliases: ['Bhatmas', 'Soya Bean'], defaultUnit: 'kg', seasonality: 'Kharif', recommendedStates: ['Madhya Pradesh', 'Maharashtra', 'Rajasthan'] },
+  { name: 'Cocoa', canonicalKey: 'cocoa', category: 'Fruits', aliases: ['Cacao', 'Cocoa Bean'], defaultUnit: 'kg', seasonality: 'Year-round', recommendedStates: ['Kerala', 'Karnataka', 'Tamil Nadu', 'Andaman & Nicobar'] },
+  { name: 'Rubber', canonicalKey: 'rubber', category: 'Other', aliases: ['Natural Rubber', 'Karingali'], defaultUnit: 'kg', seasonality: 'Year-round', recommendedStates: ['Kerala', 'Tamil Nadu', 'Karnataka', 'Tripura'] },
+  { name: 'Jute', canonicalKey: 'jute', category: 'Other', aliases: ['Pat', 'Jute Fiber'], defaultUnit: 'quintal', seasonality: 'Kharif / Summer', recommendedStates: ['West Bengal', 'Bihar', 'Assam', 'Odisha'] },
+  { name: 'Tobacco', canonicalKey: 'tobacco', category: 'Other', aliases: ['Tambaku', 'Pogaku'], defaultUnit: 'kg', seasonality: 'Rabi / Winter', recommendedStates: ['Andhra Pradesh', 'Gujarat', 'Karnataka', 'Tamil Nadu'] },
+  { name: 'Black gram whole', canonicalKey: 'black gram whole', category: 'Pulses', aliases: ['Whole Urad', 'Uddinakalu'], defaultUnit: 'kg', seasonality: 'Kharif / Rabi', recommendedStates: ['Madhya Pradesh', 'Tamil Nadu', 'Karnataka'] },
+  { name: 'Green gram whole', canonicalKey: 'green gram whole', category: 'Pulses', aliases: ['Whole Moong', 'Hesarukalu'], defaultUnit: 'kg', seasonality: 'Kharif / Zaid', recommendedStates: ['Rajasthan', 'Maharashtra', 'Karnataka'] },
+  { name: 'Horse gram whole', canonicalKey: 'horse gram whole', category: 'Pulses', aliases: ['Huruli', 'Kulthi', 'Kollu'], defaultUnit: 'kg', seasonality: 'Late Kharif / Rabi', recommendedStates: ['Karnataka', 'Tamil Nadu', 'Odisha'] },
+  { name: 'Field pea', canonicalKey: 'field pea', category: 'Pulses', aliases: ['Matar', 'Batani'], defaultUnit: 'kg', seasonality: 'Rabi (Winter)', recommendedStates: ['Uttar Pradesh', 'Madhya Pradesh', 'Punjab'] },
+  { name: 'Beans dry', canonicalKey: 'beans dry', category: 'Pulses', aliases: ['Dry Beans', 'Rajma'], defaultUnit: 'kg', seasonality: 'Kharif / Rabi', recommendedStates: ['Jammu & Kashmir', 'Himachal Pradesh', 'Maharashtra'] },
+];
+
+export function suggestCommodities(query: string, limit = 12): CommodityCatalogItem[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return STANDARD_COMMODITIES.slice(0, limit);
+
+  const exactPrefix: CommodityCatalogItem[] = [];
+  const partial: CommodityCatalogItem[] = [];
+
+  for (const item of STANDARD_COMMODITIES) {
+    const lowerName = item.name.toLowerCase();
+    const aliasMatch = item.aliases.some((a) => a.toLowerCase().includes(q));
+    if (lowerName.startsWith(q)) {
+      exactPrefix.push(item);
+    } else if (lowerName.includes(q) || aliasMatch || item.category.toLowerCase().includes(q)) {
+      partial.push(item);
+    }
+  }
+
+  return [...exactPrefix, ...partial].slice(0, limit);
+}
+
+export function inferCategoryForCommodity(rawName: string): ProductCategory {
+  const key = normalizeCommodityKey(rawName);
+  const found = STANDARD_COMMODITIES.find((c) => c.canonicalKey === key);
+  if (found) return found.category;
+
+  const lower = rawName.toLowerCase();
+  if (/(milk|ghee|paneer|curd|butter|cheese)/.test(lower)) return 'Dairy';
+  if (/(seed|sapling|seedling)/.test(lower)) return 'Seeds';
+  if (/(fertilizer|compost|urea|neem cake|vermi|manure)/.test(lower)) return 'Fertilizers';
+  if (/(tool|sprayer|sickle|hoe|pump|pipe)/.test(lower)) return 'Farming Tools';
+  if (/(dal|gram|bean|lentil|peas|rajma|pulse)/.test(lower)) return 'Pulses';
+  if (/(pepper|chilli|turmeric|cardamom|cumin|clove|cinnamon|spice|arecanut|coffee|tea|cashew)/.test(lower)) return 'Spices';
+  if (/(rice|paddy|wheat|maize|ragi|jowar|bajra|millet|barley|grain)/.test(lower)) return 'Grains';
+  if (/(apple|banana|mango|orange|grape|melon|papaya|guava|coconut|lemon|kiwi|pear|plum|berry|fruit)/.test(lower)) return 'Fruits';
+  return 'Vegetables';
+}

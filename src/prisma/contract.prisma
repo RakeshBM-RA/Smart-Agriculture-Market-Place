@@ -8,7 +8,7 @@ datasource db {
 
 model addresses {
   id           Int       @id @default(autoincrement())
-  user_id      Int
+  user_id      BigInt
   address_line String    @db.Text
   city         String    @db.VarChar(100)
   state        String?   @db.VarChar(100)
@@ -22,7 +22,7 @@ model addresses {
 
 model cart {
   id         Int       @id @default(autoincrement())
-  user_id    Int
+  user_id    BigInt
   product_id Int
   quantity   Decimal   @default(1.00) @db.Decimal(10, 2)
   created_at DateTime? @default(now()) @db.Timestamp(0)
@@ -48,7 +48,7 @@ model order_items {
 
 model orders {
   id           Int            @id @default(autoincrement())
-  user_id      Int
+  user_id      BigInt
   address_id   Int?
   total_amount Decimal        @db.Decimal(10, 2)
   status       orders_status? @default(pending)
@@ -63,21 +63,29 @@ model orders {
 }
 
 model payments {
-  id             Int                      @id @default(autoincrement())
-  order_id       Int
-  amount         Decimal                  @db.Decimal(10, 2)
-  payment_method payments_payment_method
-  payment_status payments_payment_status? @default(pending)
-  transaction_id String?                  @db.VarChar(150)
-  created_at     DateTime?                @default(now()) @db.Timestamp(0)
-  orders         orders                   @relation(fields: [order_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "payments_ibfk_1")
+  id                         Int       @id @default(autoincrement())
+  order_id                   Int
+  buyer_id                   BigInt?
+  farmer_id                  BigInt?
+  gateway                    String?   @default("razorpay") @db.VarChar(50)
+  gateway_order_id           String?   @db.VarChar(150)
+  gateway_payment_id         String?   @db.VarChar(150)
+  amount                     Decimal   @db.Decimal(10, 2)
+  currency                   String?   @default("INR") @db.VarChar(10)
+  payment_method             String    @db.VarChar(50)
+  payment_status             String?   @default("pending") @db.VarChar(50)
+  transaction_id             String?   @db.VarChar(150)
+  gateway_response_reference String?   @db.Text
+  created_at                 DateTime? @default(now()) @db.Timestamp(0)
+  updated_at                 DateTime? @default(now()) @db.Timestamp(0)
+  orders                     orders    @relation(fields: [order_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "payments_ibfk_1")
 
   @@index([order_id], map: "order_id")
 }
 
 model products {
   id          Int           @id @default(autoincrement())
-  farmer_id   Int
+  farmer_id   BigInt
   name        String        @db.VarChar(150)
   description String?       @db.Text
   category    String?       @db.VarChar(100)
@@ -94,7 +102,7 @@ model products {
 }
 
 model users {
-  id         Int         @id @default(autoincrement())
+  id         BigInt      @id @default(autoincrement())
   name       String      @db.VarChar(100)
   email      String      @unique(map: "email") @db.VarChar(150)
   password   String      @db.VarChar(255)
@@ -105,6 +113,8 @@ model users {
   cart       cart[]
   orders     orders[]
   products   products[]
+  farmer_payment_accounts farmer_payment_accounts[]
+  farmer_settlements      farmer_settlements[]
 }
 
 enum payments_payment_method {
@@ -134,3 +144,126 @@ enum payments_payment_status {
   failed
   refunded
 }
+
+model sensor_readings {
+  id                    Int       @id @default(autoincrement())
+  device_id             String    @db.VarChar(100)
+  device_name           String?   @db.VarChar(150)
+  dht22_temp_c          Decimal?  @db.Decimal(5, 2)
+  dht22_humidity_pct    Decimal?  @db.Decimal(5, 2)
+  probe_temp_c          Decimal?  @db.Decimal(5, 2)
+  rain_detected         Int?      @default(0)
+  rain_raw_adc          Int?
+  ph_value              Decimal?  @db.Decimal(4, 2)
+  ph_raw_adc            Int?
+  ph_status             String?   @db.VarChar(50)
+  soil_moisture_pct     Decimal?  @db.Decimal(5, 2)
+  soil_moisture_raw_adc Int?
+  soil_condition        String?   @db.VarChar(50)
+  is_live_hardware      Int       @default(1)
+  connection_mode       String?   @db.VarChar(50)
+  battery_pct           Decimal?  @db.Decimal(5, 2)
+  signal_rssi           Int?
+  created_at            DateTime? @default(now()) @db.Timestamp(0)
+
+  @@index([device_id], map: "device_id")
+  @@index([created_at], map: "created_at")
+}
+
+model harvest_reminders {
+  id                    Int       @id @default(autoincrement())
+  user_id               BigInt    @default(1)
+  crop_name             String    @db.VarChar(150)
+  crop_variety          String?   @db.VarChar(100)
+  field_name            String    @db.VarChar(150)
+  planting_date         DateTime  @db.Date
+  expected_harvest_date DateTime  @db.Date
+  reminder_date         DateTime  @db.Date
+  schedule_type         String    @default("ON_HARVEST") @db.VarChar(50)
+  status                String    @default("SCHEDULED") @db.VarChar(50)
+  notes                 String?   @db.Text
+  created_at            DateTime? @default(now()) @db.Timestamp(0)
+
+  @@unique([user_id, crop_name, planting_date, schedule_type], map: "uq_harvest_reminder")
+}
+
+model blockchain_transactions {
+  id                    Int       @id @default(autoincrement())
+  order_id              Int
+  payment_id            Int?
+  transaction_reference String    @unique(map: "transaction_reference") @db.VarChar(150)
+  transaction_hash      String    @db.VarChar(150)
+  record_hash           String    @db.VarChar(150)
+  blockchain_network    String    @default("Polygon Amoy") @db.VarChar(50)
+  contract_address      String    @db.VarChar(150)
+  block_number          BigInt    @default(0)
+  confirmation_status   String    @default("CONFIRMED") @db.VarChar(50)
+  recorded_at           DateTime  @default(now()) @db.DateTime(0)
+  created_at            DateTime? @default(now()) @db.Timestamp(0)
+  metadata              Json?
+
+  @@index([order_id], map: "idx_bt_order")
+  @@index([payment_id], map: "idx_bt_payment")
+  @@index([transaction_hash], map: "idx_bt_hash")
+  @@index([record_hash], map: "idx_bt_record_hash")
+}
+
+model refunds {
+  id                 Int       @id @default(autoincrement())
+  payment_id         Int
+  order_id           Int
+  refund_reference   String    @unique(map: "refund_reference") @db.VarChar(150)
+  refund_amount      Decimal   @db.Decimal(10, 2)
+  refund_reason      String?   @db.Text
+  refund_status      String    @default("PENDING") @db.VarChar(50)
+  gateway_refund_id  String?   @db.VarChar(150)
+  blockchain_tx_hash String?   @db.VarChar(150)
+  created_at         DateTime? @default(now()) @db.Timestamp(0)
+  updated_at         DateTime? @default(now()) @db.Timestamp(0)
+
+  @@index([order_id], map: "idx_ref_order")
+  @@index([payment_id], map: "idx_ref_payment")
+}
+
+model farmer_payment_accounts {
+  id                        Int       @id @default(autoincrement())
+  farmer_id                 BigInt
+  account_holder_name       String    @db.VarChar(150)
+  bank_name                 String    @db.VarChar(150)
+  account_number_masked     String    @db.VarChar(50)
+  account_number_encrypted  String?   @db.VarChar(255)
+  ifsc_code                 String    @db.VarChar(20)
+  branch_name               String?   @db.VarChar(150)
+  account_type              String?   @default("Savings") @db.VarChar(30)
+  upi_id                    String?   @db.VarChar(150)
+  qr_code_url               String?   @db.LongText
+  is_primary                Int?      @default(1) @db.TinyInt
+  verification_status       String?   @default("VERIFIED") @db.VarChar(50)
+  created_at                DateTime? @default(now()) @db.Timestamp(0)
+  updated_at                DateTime? @default(now()) @db.Timestamp(0)
+  users                     users     @relation(fields: [farmer_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_fpa_farmer")
+
+  @@index([farmer_id], map: "idx_fpa_farmer")
+}
+
+model farmer_settlements {
+  id                 Int       @id @default(autoincrement())
+  order_id           Int
+  farmer_id          BigInt
+  bank_account_id    Int?
+  amount             Decimal   @db.Decimal(10, 2)
+  platform_fee       Decimal?  @default(0.00) @db.Decimal(10, 2)
+  net_payout         Decimal   @db.Decimal(10, 2)
+  payout_method      String?   @default("BANK_TRANSFER") @db.VarChar(50)
+  payout_reference   String?   @db.VarChar(150)
+  status             String?   @default("SETTLEMENT_PENDING") @db.VarChar(50)
+  blockchain_tx_hash String?   @db.VarChar(150)
+  settled_at         DateTime? @db.DateTime(0)
+  created_at         DateTime? @default(now()) @db.Timestamp(0)
+  updated_at         DateTime? @default(now()) @db.Timestamp(0)
+  users              users     @relation(fields: [farmer_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_fs_farmer")
+
+  @@index([order_id], map: "idx_fs_order")
+  @@index([farmer_id], map: "idx_fs_farmer")
+}
+

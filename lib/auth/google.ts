@@ -1,5 +1,5 @@
 import type { MarketplaceRole, UserProfile } from '@/lib/types/marketplace';
-import { db } from '@/src/prisma/db';
+import { getDbPool } from '@/lib/db/mysql';
 import {
   createSessionResponse,
   decryptSession,
@@ -172,31 +172,35 @@ export async function completeGoogleOAuth(request: NextRequest) {
   const name = userInfo.name?.trim() || email.split('@')[0] || 'Google User';
   const avatarUrl = userInfo.picture?.trim() || null;
 
-  try {
-    const databaseUser = await db.orm.public.User
-      .select('id', 'email', 'name', 'role', 'avatarUrl', 'phoneNumber', 'createdAt')
-      .upsert({
-        create: {
-          email,
-          name,
-          passwordHash: `oauth-${crypto.randomUUID()}`,
-          role: 'BUYER',
-          avatarUrl,
-          phoneNumber: null,
-        },
-        update: {
-          name,
-          avatarUrl,
-        },
-        conflictOn: { email },
-      });
-
-    const user = toUserProfile(databaseUser);
-
-    const response = await createSessionResponse(request, user);
-    response.cookies.delete(OAUTH_STATE_COOKIE);
-    return response;
-  } catch {
-    return errorRedirect(request, 'database');
-  }
+   try {
+     const pool = getDbPool();
+     const [existing]: any = await pool.query('SELECT id, email, name, role, phone, created_at FROM users WHERE email = ? LIMIT 1', [email]);
+     let databaseUser: any;
+     if (existing && existing.length > 0) {
+       databaseUser = existing[0];
+       await pool.query('UPDATE users SET name = ? WHERE id = ?', [name, databaseUser.id]);
+     } else {
+       const [res]: any = await pool.query(
+         'INSERT INTO users (email, name, password, role, phone, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
+         [email, name, `oauth-${crypto.randomUUID()}`, 'buyer', null],
+       );
+       const [rows]: any = await pool.query('SELECT id, email, name, role, phone, created_at FROM users WHERE id = ? LIMIT 1', [res.insertId]);
+       databaseUser = rows[0];
+     }
+     const user = toUserProfile({
+       id: String(databaseUser.id),
+       email: databaseUser.email,
+       name: databaseUser.name,
+       role: String(databaseUser.role || 'BUYER').toUpperCase(),
+       avatarUrl: avatarUrl,
+       phoneNumber: databaseUser.phone,
+       createdAt: databaseUser.created_at ? new Date(databaseUser.created_at).toISOString() : new Date().toISOString(),
+     });
+ 
+     const response = await createSessionResponse(request, user);
+     response.cookies.delete(OAUTH_STATE_COOKIE);
+     return response;
+   } catch {
+     return errorRedirect(request, 'database');
+   }
 }

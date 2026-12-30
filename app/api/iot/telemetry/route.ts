@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDbPool } from '@/lib/db/mysql';
 import { telemetryTracker } from '@/lib/services/telemetryTracker';
-import { farmRepository } from '@/lib/db/repository';
 
 interface ValidationResult {
   value: number | null;
@@ -66,14 +65,33 @@ export async function POST(req: NextRequest) {
   }
 
   const sanitizedDeviceId = deviceId.trim().slice(0, 64);
-  const deviceName = (body.device_name || body.deviceName || 'ESP32 Precision Station').toString().slice(0, 128);
-  const isLiveHardware = body.is_live_hardware !== undefined ? (Number(body.is_live_hardware) ? 1 : 0) : 1;
-  const connectionMode = (body.connection_mode || body.connectionMode || 'WIFI_HTTP').toString().toUpperCase();
+  const rawDeviceName = body.device_name ?? body.deviceName;
+  const deviceName =
+    typeof rawDeviceName === 'string' && rawDeviceName.trim().length > 0
+      ? rawDeviceName.trim().slice(0, 128)
+      : 'ESP32 Precision Station';
+  const rawFirmwareVersion = body.firmware_version ?? body.firmwareVersion;
+  const firmwareVersion =
+    typeof rawFirmwareVersion === 'string' && rawFirmwareVersion.trim().length > 0
+      ? rawFirmwareVersion.trim().slice(0, 40)
+      : null;
+  const isLiveHardware =
+    body.is_live_hardware !== undefined && body.is_live_hardware !== null
+      ? Number(body.is_live_hardware)
+        ? 1
+        : 0
+      : 1;
+  const connectionMode = (body.connection_mode ?? body.connectionMode ?? 'WIFI_HTTP').toString().toUpperCase();
   const validModes = ['WIFI_HTTP', 'USB_SERIAL', 'MQTT', 'SIMULATED'];
   const sanitizedConnectionMode = validModes.includes(connectionMode) ? connectionMode : 'WIFI_HTTP';
 
-  // 3. Sensor values extraction & validation
+  // 3. Sensor values extraction & validation (strict null/undefined checks; preserve numeric 0)
   const validationErrors: string[] = [];
+
+  const rawUptimeMs = body.uptime_ms ?? body.uptimeMs ?? null;
+  const uptimeCheck = validateBoundedNumber(rawUptimeMs, 0, 999999999999, 'uptime_ms');
+  if (uptimeCheck.error) validationErrors.push(uptimeCheck.error);
+  const uptimeMs = uptimeCheck.value !== null ? Math.trunc(uptimeCheck.value) : null;
 
   // A. DHT22 Ambient Temperature (-40°C to 80°C)
   const rawDhtTemp = body.dht22_temp_c ?? body.sensors?.dht22?.temp_c ?? body.dht22?.temp ?? null;
@@ -97,67 +115,69 @@ export async function POST(req: NextRequest) {
   const rawRainAdc = body.rain_raw_adc ?? body.sensors?.rain?.raw_adc ?? body.rainRaw ?? null;
   const rainAdcCheck = validateBoundedNumber(rawRainAdc, 0, 4095, 'rain_raw_adc');
   if (rainAdcCheck.error) validationErrors.push(rainAdcCheck.error);
-  const rainRaw = rainAdcCheck.value;
+  const rainRaw = rainAdcCheck.value !== null ? Math.round(rainAdcCheck.value) : null;
 
-  let rainDetected = body.rain_detected ?? body.sensors?.rain?.detected ?? (rainRaw !== null && rainRaw < 500 ? 1 : 0);
-  if (typeof rainDetected === 'boolean') {
-    rainDetected = rainDetected ? 1 : 0;
-  } else if (rainDetected !== null) {
-    const rainDetNum = Number(rainDetected);
-    if (isNaN(rainDetNum)) {
-      validationErrors.push('rain_detected must be a boolean or integer (0 or 1)');
+  const rawRainDetected =
+    body.rain_detected !== undefined
+      ? body.rain_detected
+      : body.sensors?.rain?.detected !== undefined
+      ? body.sensors.rain.detected
+      : null;
+  let rainDetected: number | null = null;
+  if (rawRainDetected !== null && rawRainDetected !== undefined && rawRainDetected !== '') {
+    if (typeof rawRainDetected === 'boolean') {
+      rainDetected = rawRainDetected ? 1 : 0;
     } else {
-      rainDetected = rainDetNum ? 1 : 0;
+      const rainDetNum = Number(rawRainDetected);
+      if (isNaN(rainDetNum) || !isFinite(rainDetNum)) {
+        validationErrors.push('rain_detected must be a boolean or integer (0 or 1)');
+      } else {
+        rainDetected = rainDetNum ? 1 : 0;
+      }
     }
   }
 
   // E. pH Sensor (0.0 to 14.0 pH, ADC 0 to 4095)
+  // Preserve ph_value: null and ph_status: "calibration_required" faithfully — NEVER compute uncalibrated pH.
   const rawPhVal = body.ph_value ?? body.sensors?.ph?.ph_value ?? body.phValue ?? null;
   const phValCheck = validateBoundedNumber(rawPhVal, 0.0, 14.0, 'ph_value');
   if (phValCheck.error) validationErrors.push(phValCheck.error);
-  let phVal = phValCheck.value;
+  const phVal = phValCheck.value;
 
   const rawPhAdc = body.ph_raw_adc ?? body.sensors?.ph?.raw_adc ?? body.phRaw ?? null;
   const phAdcCheck = validateBoundedNumber(rawPhAdc, 0, 4095, 'ph_raw_adc');
   if (phAdcCheck.error) validationErrors.push(phAdcCheck.error);
-  const phRaw = phAdcCheck.value;
+  const phRaw = phAdcCheck.value !== null ? Math.round(phAdcCheck.value) : null;
 
-  // Calibrate pH if value not given but raw ADC is available
-  if (phVal === null && phRaw !== null && phRaw > 0) {
-    const voltage = (phRaw / (phRaw > 1023 ? 4095.0 : 1023.0)) * 3.3;
-    phVal = Number(Math.max(0, Math.min(14, 7.0 + ((1.65 - voltage) / 0.12))).toFixed(2));
-  }
-
-  let phStatus = (body.ph_status || '').toString().toLowerCase();
-  if (phVal !== null) {
+  const rawPhStatus = body.ph_status ?? body.sensors?.ph?.status ?? null;
+  let phStatus: string | null =
+    typeof rawPhStatus === 'string' && rawPhStatus.trim().length > 0
+      ? rawPhStatus.trim().toLowerCase().slice(0, 40)
+      : null;
+  if (phVal !== null && !phStatus) {
     if (phVal < 6.5) phStatus = 'acidic';
     else if (phVal > 7.5) phStatus = 'alkaline';
     else phStatus = 'neutral';
-  } else if (!['acidic', 'neutral', 'alkaline'].includes(phStatus)) {
-    phStatus = 'neutral';
   }
 
   // F. Soil Moisture Sensor (0.0% to 100.0%, ADC 0 to 4095)
+  // Preserve exact 0% and null — NEVER fallback or recalculate over raw ADC.
   const rawSoilMoist = body.soil_moisture_pct ?? body.sensors?.soil_moisture?.moisture_pct ?? body.soilMoisturePct ?? null;
   const soilMoistCheck = validateBoundedNumber(rawSoilMoist, 0.0, 100.0, 'soil_moisture_pct');
   if (soilMoistCheck.error) validationErrors.push(soilMoistCheck.error);
-  let soilMoisture = soilMoistCheck.value;
+  const soilMoisture = soilMoistCheck.value;
 
   const rawSoilAdc = body.soil_moisture_raw_adc ?? body.sensors?.soil_moisture?.raw_adc ?? body.soilRaw ?? null;
   const soilAdcCheck = validateBoundedNumber(rawSoilAdc, 0, 4095, 'soil_moisture_raw_adc');
   if (soilAdcCheck.error) validationErrors.push(soilAdcCheck.error);
-  const soilMoistureRaw = soilAdcCheck.value;
+  const soilMoistureRaw = soilAdcCheck.value !== null ? Math.round(soilAdcCheck.value) : null;
 
-  // Calibrate soil moisture if percentage not given but raw ADC is available
-  if (soilMoisture === null && soilMoistureRaw !== null && soilMoistureRaw > 0) {
-    const airVal = soilMoistureRaw > 1023 ? 3300 : 950;
-    const waterVal = soilMoistureRaw > 1023 ? 1350 : 320;
-    const pct = ((airVal - soilMoistureRaw) / (airVal - waterVal)) * 100;
-    soilMoisture = Number(Math.max(0, Math.min(100, pct)).toFixed(1));
-  }
-
-  let soilCondition = body.soil_condition || 'Optimal';
-  if (soilMoisture !== null) {
+  const rawSoilCondition = body.soil_condition ?? body.sensors?.soil_moisture?.condition ?? null;
+  let soilCondition: string | null =
+    typeof rawSoilCondition === 'string' && rawSoilCondition.trim().length > 0
+      ? rawSoilCondition.trim().slice(0, 40)
+      : null;
+  if (!soilCondition && soilMoisture !== null) {
     if (soilMoisture < 30) soilCondition = 'Dry';
     else if (soilMoisture < 45) soilCondition = 'Low';
     else if (soilMoisture <= 70) soilCondition = 'Optimal';
@@ -165,12 +185,14 @@ export async function POST(req: NextRequest) {
     else soilCondition = 'Excessive';
   }
 
-  // G. Battery & Signal RSSI
-  const batteryCheck = validateBoundedNumber(body.battery_pct ?? 98.0, 0.0, 100.0, 'battery_pct');
-  const batteryPct = batteryCheck.value ?? 98.0;
+  // G. Battery & Signal RSSI (strictly nullable when omitted — NO fake 98% or -60 dBm defaults)
+  const batteryCheck = validateBoundedNumber(body.battery_pct ?? body.batteryPct ?? null, 0.0, 100.0, 'battery_pct');
+  if (batteryCheck.error) validationErrors.push(batteryCheck.error);
+  const batteryPct = batteryCheck.value;
 
-  const signalCheck = validateBoundedNumber(body.signal_rssi ?? -60, -130, 0, 'signal_rssi');
-  const signalRssi = signalCheck.value ?? -60;
+  const signalCheck = validateBoundedNumber(body.signal_rssi ?? body.signalRssi ?? null, -130, 0, 'signal_rssi');
+  if (signalCheck.error) validationErrors.push(signalCheck.error);
+  const signalRssi = signalCheck.value !== null ? Math.round(signalCheck.value) : null;
 
   // 4. Check for validation errors
   if (validationErrors.length > 0) {
@@ -184,11 +206,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // 5. Ensure at least one actual sensor reading is present
+  // 5. Ensure at least one actual sensor reading or measurement is present
   const hasSensorReading =
     dhtTemp !== null ||
     dhtHumidity !== null ||
     probeTemp !== null ||
+    rainDetected !== null ||
     rainRaw !== null ||
     phVal !== null ||
     phRaw !== null ||
@@ -210,16 +233,17 @@ export async function POST(req: NextRequest) {
     const pool = getDbPool();
     const query = `
       INSERT INTO sensor_readings (
-        device_id, device_name, dht22_temp_c, dht22_humidity_pct, probe_temp_c,
+        device_id, device_name, firmware_version, dht22_temp_c, dht22_humidity_pct, probe_temp_c,
         rain_detected, rain_raw_adc, ph_value, ph_raw_adc, ph_status,
         soil_moisture_pct, soil_moisture_raw_adc, soil_condition,
-        is_live_hardware, connection_mode, battery_pct, signal_rssi, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+        is_live_hardware, uptime_ms, connection_mode, battery_pct, signal_rssi, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
     `;
 
     const [result]: any = await pool.execute(query, [
       sanitizedDeviceId,
       deviceName,
+      firmwareVersion,
       dhtTemp,
       dhtHumidity,
       probeTemp,
@@ -232,12 +256,20 @@ export async function POST(req: NextRequest) {
       soilMoistureRaw,
       soilCondition,
       isLiveHardware,
+      uptimeMs,
       sanitizedConnectionMode,
       batteryPct,
       signalRssi,
     ]);
 
     const readingId = result.insertId;
+
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(
+        `[IoT Telemetry] Stored readingId=${readingId} device=${sanitizedDeviceId} fw=${firmwareVersion ?? 'n/a'} ` +
+          `dhtTemp=${dhtTemp} dhtHum=${dhtHumidity} probe=${probeTemp} soil=${soilMoisture}% rain=${rainDetected} ph=${phVal}(${phStatus}) rssi=${signalRssi}`
+      );
+    }
 
     const responsePayload = {
       success: true,
@@ -247,47 +279,27 @@ export async function POST(req: NextRequest) {
       reading: {
         deviceId: sanitizedDeviceId,
         deviceName,
+        firmwareVersion,
+        uptimeMs,
         connectionMode: sanitizedConnectionMode,
         isLiveHardware: Boolean(isLiveHardware),
         batteryPct,
         signalRssi,
         dht22: { tempC: dhtTemp, humidityPct: dhtHumidity },
         tempProbe: { tempC: probeTemp },
-        rain: { detected: Boolean(rainDetected), rawAdc: rainRaw },
+        rain: { detected: rainDetected === null ? null : Boolean(rainDetected), rawValue: rainDetected, rawAdc: rainRaw },
         ph: { value: phVal, status: phStatus, rawAdc: phRaw },
         soilMoisture: { percentage: soilMoisture, condition: soilCondition, rawAdc: soilMoistureRaw },
       },
     };
-
-    // Update in-memory device fleet repository
-    try {
-      let currentReadingStr = 'Active';
-      if (dhtTemp !== null && dhtHumidity !== null) {
-        currentReadingStr = `${dhtTemp}°C / ${dhtHumidity}% RH`;
-      } else if (soilMoisture !== null) {
-        currentReadingStr = `${soilMoisture}% VWC`;
-      } else if (probeTemp !== null) {
-        currentReadingStr = `${probeTemp}°C`;
-      }
-
-      await farmRepository.updateDeviceTelemetry(sanitizedDeviceId, {
-        name: deviceName,
-        status: 'ONLINE',
-        batteryLevel: Math.round(batteryPct),
-        signalStrength: Math.round(signalRssi),
-        currentReading: currentReadingStr,
-        readingUnit: dhtTemp !== null ? 'Dual' : '%',
-        lastSeen: 'Just now',
-      });
-    } catch (repoErr) {
-      console.warn('Non-fatal: could not update in-memory farmRepository device:', repoErr);
-    }
 
     // Record server-side telemetry log for diagnostics
     telemetryTracker.recordSuccess(
       {
         device_id: sanitizedDeviceId,
         device_name: deviceName,
+        firmware_version: firmwareVersion,
+        uptime_ms: uptimeMs,
         is_live_hardware: isLiveHardware,
         connection_mode: sanitizedConnectionMode,
         dht22_temp_c: dhtTemp,
@@ -297,15 +309,21 @@ export async function POST(req: NextRequest) {
         rain_raw_adc: rainRaw,
         ph_value: phVal,
         ph_raw_adc: phRaw,
+        ph_status: phStatus,
         soil_moisture_pct: soilMoisture,
         soil_moisture_raw_adc: soilMoistureRaw,
+        soil_condition: soilCondition,
         battery_pct: batteryPct,
+        signal_rssi: signalRssi,
       },
       readingId,
       responsePayload
     );
 
-    return NextResponse.json(responsePayload, { status: 200 });
+    return NextResponse.json(responsePayload, {
+      status: 200,
+      headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate' },
+    });
   } catch (dbError: any) {
     console.error('Database error in /api/iot/telemetry:', dbError);
     telemetryTracker.recordError(dbError.message || 'Database error processing sensor telemetry', body);

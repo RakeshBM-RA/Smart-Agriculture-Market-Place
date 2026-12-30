@@ -16,6 +16,7 @@ import {
   Sparkles,
   AlertCircle,
 } from 'lucide-react';
+import { useTranslation } from '@/lib/locales/translate';
 import { useMarketplace } from '@/lib/context/MarketplaceContext';
 
 export default function BuyerCartPage() {
@@ -29,13 +30,15 @@ export default function BuyerCartPage() {
     cartItemsCount,
   } = useMarketplace();
 
+  const { language, t: tt } = useTranslation();
+
   const [promoCode, setPromoCode] = useState('');
   const [discount, setDiscount] = useState(0);
   const [promoMessage, setPromoMessage] = useState('');
   const [promoError, setPromoError] = useState('');
 
   const deliveryFee = cartTotal > 500 || cartTotal === 0 ? 0 : 40;
-  const tax = 0; // Fresh unprocessed agricultural produce has 0% GST in India
+  const tax = 0;
   const finalTotal = Math.max(0, cartTotal + deliveryFee - discount);
 
   const handleApplyPromo = (e: React.FormEvent) => {
@@ -47,13 +50,13 @@ export default function BuyerCartPage() {
     if (clean === 'KISANFIRST') {
       const disc = Math.min(50, Math.round(cartTotal * 0.1));
       setDiscount(disc);
-      setPromoMessage(`Promo KISANFIRST applied! You saved ₹${disc}.`);
+      setPromoMessage(tt('cart.promoApplied'));
     } else if (clean === 'ORGANIC10') {
       const disc = Math.round(cartTotal * 0.1);
       setDiscount(disc);
-      setPromoMessage(`Promo ORGANIC10 applied! You saved ₹${disc}.`);
+      setPromoMessage(tt('cart.promoApplied'));
     } else {
-      setPromoError('Invalid promo code. Try "KISANFIRST" or "ORGANIC10".');
+      setPromoError(tt('cart.invalidPromo'));
     }
   };
 
@@ -69,16 +72,18 @@ export default function BuyerCartPage() {
           <ShoppingBag className="w-10 h-10" />
         </div>
         <div className="space-y-1">
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight">Your Cart is Empty</h2>
+          <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+            {tt('cart.cartEmptyTitle')}
+          </h2>
           <p className="text-xs text-slate-500 max-w-xs mx-auto">
-            You haven&apos;t added any fresh farm harvest items to your cart yet.
+            {tt('cart.cartEmptyDesc')}
           </p>
         </div>
         <Link
           href="/buyer"
           className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-lg shadow-emerald-600/20 transition-all hover:scale-105"
         >
-          <span>Explore Fresh Produce</span>
+          <span>{tt('cart.exploreProduce')}</span>
           <ArrowRight className="w-4 h-4" />
         </Link>
       </div>
@@ -86,18 +91,17 @@ export default function BuyerCartPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-          Shopping Cart ({cartItemsCount} {cartItemsCount === 1 ? 'item' : 'items'})
+    <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-300 min-h-screen -m-4 sm:-m-8 p-4 sm:p-8 bg-gradient-to-b from-emerald-50/50 via-teal-50/20 to-slate-50">
+      <div className="pb-3 border-b border-emerald-200/60">
+        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          {tt('cart.heading', { count: cartItemsCount })}
         </h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Review your fresh harvest selections before checkout.
+        <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+          {tt('cart.reviewSubtitle')}
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left Column: Cart Items List */}
         <div className="lg:col-span-2 space-y-4">
           {cart.map((item) => {
             const itemTotal = item.product.price * item.quantity;
@@ -109,7 +113,6 @@ export default function BuyerCartPage() {
               >
                 <div className="flex items-center gap-4">
                   <div className="w-20 h-20 rounded-2xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200/60">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={item.product.images[0]}
                       alt={item.product.name}
@@ -127,7 +130,8 @@ export default function BuyerCartPage() {
                       </h3>
                     </Link>
                     <p className="text-[11px] text-slate-500">
-                      Grower: <span className="font-semibold text-slate-700">{item.product.farmerName}</span> ({item.product.farmerLocation.district})
+                      {tt('cart.itemGrower')}:
+                      <span className="font-semibold text-slate-700">{item.product.farmerName}</span> ({item.product.farmerLocation.district})
                     </p>
                     <div className="text-xs font-black text-slate-900 mt-1">
                       ₹{item.product.price}
@@ -136,21 +140,19 @@ export default function BuyerCartPage() {
                   </div>
                 </div>
 
-                {/* Controls & Total */}
                 <div className="w-full sm:w-auto flex sm:flex-col items-center sm:items-end justify-between gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                   <div className="text-right">
                     <div className="text-base font-black text-slate-900">₹{itemTotal}</div>
                     <span className="text-[10px] text-slate-400 font-mono">
-                      {item.quantity} × ₹{item.product.price}
+                      {tt('cart.quantity', { qty: item.quantity, price: item.product.price })}
                     </span>
                   </div>
 
-                  {/* Quantity adjustment */}
                   <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5">
                     <button
                       onClick={() => updateCartQty(item.productId, -1)}
                       className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-white transition-colors"
-                      title="Decrease"
+                      title={tt('cart.decreaseTitle')}
                     >
                       <Minus className="w-3.5 h-3.5" />
                     </button>
@@ -160,30 +162,29 @@ export default function BuyerCartPage() {
                     <button
                       onClick={() => updateCartQty(item.productId, 1)}
                       className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-white transition-colors"
-                      title="Increase"
+                      title={tt('cart.increaseTitle')}
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
-                  {/* Actions: Save for later & Remove */}
                   <div className="flex items-center gap-2 text-xs">
                     <button
                       onClick={() => handleSaveForLater(item.productId)}
                       className="text-slate-400 hover:text-emerald-700 flex items-center gap-1 text-[11px] font-semibold"
-                      title="Save for Later"
+                      title={tt('cart.saveForLaterTitle')}
                     >
                       <Bookmark className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Save</span>
+                      <span className="hidden sm:inline">{tt('cart.saveForLaterTitle')}</span>
                     </button>
                     <span className="text-slate-300">•</span>
                     <button
                       onClick={() => removeFromCart(item.productId)}
                       className="text-slate-400 hover:text-rose-600 flex items-center gap-1 text-[11px] font-semibold"
-                      title="Remove"
+                      title={tt('cart.removeTitle')}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Remove</span>
+                      <span className="hidden sm:inline">{tt('cart.removeTitle')}</span>
                     </button>
                   </div>
                 </div>
@@ -192,13 +193,11 @@ export default function BuyerCartPage() {
           })}
         </div>
 
-        {/* Right Column: Order Summary & Checkout */}
         <div className="space-y-4">
-          {/* Promo Code Input */}
           <div className="p-5 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-3">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-900 uppercase font-mono">
               <Tag className="w-4 h-4 text-emerald-600" />
-              <span>Have a Promo Code?</span>
+              <span>{tt('cart.promoCode')}</span>
             </div>
 
             <form onSubmit={handleApplyPromo} className="flex gap-2">
@@ -213,7 +212,7 @@ export default function BuyerCartPage() {
                 type="submit"
                 className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-colors"
               >
-                Apply
+                {tt('cart.apply')}
               </button>
             </form>
 
@@ -231,20 +230,19 @@ export default function BuyerCartPage() {
             )}
           </div>
 
-          {/* Cart Breakdown */}
           <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-4">
-            <h3 className="font-extrabold text-base text-slate-900">Order Bill Summary</h3>
+            <h3 className="font-extrabold text-base text-slate-900">{tt('cart.orderSummary')}</h3>
 
             <div className="space-y-2.5 text-xs text-slate-600">
               <div className="flex justify-between">
-                <span>Produce Subtotal</span>
+                <span>{tt('cart.subtotal')}</span>
                 <span className="font-bold text-slate-900 font-mono">₹{cartTotal}</span>
               </div>
 
               <div className="flex justify-between">
-                <span>AgriLogistics Delivery Fee</span>
+                <span>{tt('cart.deliveryFee')}</span>
                 {deliveryFee === 0 ? (
-                  <span className="text-emerald-700 font-bold font-mono">FREE (Over ₹500)</span>
+                  <span className="text-emerald-700 font-bold font-mono">{tt('cart.freeOver')}</span>
                 ) : (
                   <span className="font-bold text-slate-900 font-mono">₹{deliveryFee}</span>
                 )}
@@ -252,18 +250,18 @@ export default function BuyerCartPage() {
 
               {discount > 0 && (
                 <div className="flex justify-between text-emerald-700 font-semibold">
-                  <span>Promo Code Discount</span>
+                  <span>{tt('cart.discount')}</span>
                   <span className="font-mono font-bold">-₹{discount}</span>
                 </div>
               )}
 
               <div className="flex justify-between text-slate-500">
-                <span>Government Mandi Cess / Tax</span>
-                <span className="font-mono">₹0 (Exempt)</span>
+                <span>{tt('cart.tax')}</span>
+                <span className="font-mono">{tt('cart.taxExempt')}</span>
               </div>
 
               <div className="pt-3 border-t border-slate-200 flex justify-between items-baseline">
-                <span className="text-sm font-black text-slate-900">Final Amount</span>
+                <span className="text-sm font-black text-slate-900">{tt('cart.finalAmount')}</span>
                 <span className="text-xl font-black text-emerald-800 font-mono">
                   ₹{finalTotal}
                 </span>
@@ -274,13 +272,13 @@ export default function BuyerCartPage() {
               onClick={() => router.push(`/buyer/checkout?discount=${discount}`)}
               className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm tracking-wide shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
             >
-              <span>Proceed to Checkout</span>
+              <span>{tt('cart.proceedCheckout')}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 pt-1">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Safe & Secure Farmer Direct Settlement</span>
+              <span>{tt('cart.secureSettlement')}</span>
             </div>
           </div>
         </div>

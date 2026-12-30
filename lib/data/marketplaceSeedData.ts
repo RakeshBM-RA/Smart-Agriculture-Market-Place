@@ -702,7 +702,7 @@ export const INITIAL_NOTIFICATIONS: MarketNotification[] = [
     message: '72% precipitation probability front arriving Friday afternoon. Delay Zone 1 scheduled irrigation.',
     timestamp: '2 hours ago',
     isRead: false,
-    linkUrl: '/farmer/weather',
+    linkUrl: '/farmer/iot',
     priority: 'NORMAL',
   },
   {
@@ -712,7 +712,7 @@ export const INITIAL_NOTIFICATIONS: MarketNotification[] = [
     message: 'Root zone moisture at 42% (below 45% threshold). Recommended drip pulse: 45 minutes.',
     timestamp: '3 hours ago',
     isRead: true,
-    linkUrl: '/farmer/irrigation',
+    linkUrl: '/farmer/iot',
     priority: 'HIGH',
   },
   {

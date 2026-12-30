@@ -13,20 +13,21 @@ import {
   TrendingUp,
   BarChart3,
   Sparkles,
-  CloudSun,
   Sprout,
   Calendar,
   BellRing,
   Cpu,
-  Droplets,
   AlertTriangle,
   Bot,
   Truck,
   MessageSquare,
   UserCheck,
   X,
+  Layers,
+  Users,
 } from 'lucide-react';
 import { useMarketplace } from '@/lib/context/MarketplaceContext';
+import { useTranslation } from '@/lib/locales/translate';
 
 interface FarmerSidebarProps {
   mobileOpen: boolean;
@@ -36,6 +37,7 @@ interface FarmerSidebarProps {
 export default function FarmerSidebar({ mobileOpen, setMobileOpen }: FarmerSidebarProps) {
   const pathname = usePathname();
   const { orders } = useMarketplace();
+  const { t: tt } = useTranslation();
 
   const pendingOrders = orders.filter(
     (o) => o.orderStatus === 'ORDER_PLACED' || o.orderStatus === 'ORDER_CONFIRMED'
@@ -43,43 +45,43 @@ export default function FarmerSidebar({ mobileOpen, setMobileOpen }: FarmerSideb
 
   const SECTIONS = [
     {
-      title: 'Farmer Operations',
+      title: tt('nav.farmerConsole'),
       items: [
-        { label: 'Dashboard', href: '/farmer', icon: LayoutDashboard },
-        { label: 'My Products', href: '/farmer/products', icon: Package },
-        { label: 'Add Product', href: '/farmer/products/new', icon: PlusCircle },
-        { label: 'Smart Inventory', href: '/farmer/inventory', icon: Boxes, badge: 'Stock' },
-        { label: 'Buyer Orders', href: '/farmer/orders', icon: ShoppingBag, badge: pendingOrders > 0 ? String(pendingOrders) : undefined },
-        { label: 'Sales & Earnings', href: '/farmer/sales', icon: IndianRupee },
-        { label: 'Logistics & Dispatch', href: '/farmer/delivery', icon: Truck },
-        { label: 'Buyer Chat', href: '/farmer/chat', icon: MessageSquare },
+        { label: tt('nav.dashboard'), href: '/farmer', icon: LayoutDashboard },
+        { label: tt('nav.myProducts'), href: '/farmer/products', icon: Package },
+        { label: tt('nav.addProduct'), href: '/farmer/products/new', icon: PlusCircle },
+        { label: tt('nav.smartInventory'), href: '/farmer/inventory', icon: Boxes, badge: 'Stock' },
+        { label: tt('nav.buyerOrders'), href: '/farmer/orders', icon: ShoppingBag, badge: pendingOrders > 0 ? String(pendingOrders) : undefined },
+        { label: tt('nav.registeredBuyers'), href: '/farmer/buyers', icon: Users },
+        { label: tt('nav.salesEarnings'), href: '/farmer/sales', icon: IndianRupee },
+        { label: tt('nav.blockchainLedger'), href: '/farmer/transactions', icon: Layers, badge: 'Amoy' },
+        { label: tt('nav.logisticsDispatch'), href: '/farmer/delivery', icon: Truck },
+        { label: tt('nav.buyerChat'), href: '/farmer/chat', icon: MessageSquare },
       ],
     },
     {
-      title: 'Market Intelligence',
+      title: tt('nav.mandiRates'),
       items: [
-        { label: 'Mandi Live Rates', href: '/farmer/market-prices', icon: TrendingUp },
-        { label: 'Demand Analysis', href: '/farmer/demand-analysis', icon: BarChart3 },
-        { label: 'AI Suggested Price', href: '/farmer/suggested-price', icon: Sparkles, badge: 'AI' },
+        { label: tt('nav.mandiRates'), href: '/farmer/market-prices', icon: TrendingUp },
+        { label: tt('nav.demandAnalysis'), href: '/farmer/demand-analysis', icon: BarChart3 },
+        { label: tt('nav.aiSuggestedPrice'), href: '/farmer/suggested-price', icon: Sparkles, badge: 'AI' },
       ],
     },
     {
       title: 'Precision Farming & IoT',
       items: [
-        { label: 'Agro Weather', href: '/farmer/weather', icon: CloudSun },
-        { label: 'Crop Progression', href: '/farmer/crop-monitoring', icon: Sprout },
-        { label: 'Crop Calendar', href: '/farmer/crop-calendar', icon: Calendar },
-        { label: 'Harvest Reminders', href: '/farmer/harvest-reminder', icon: BellRing },
-        { label: 'IoT Sensors', href: '/farmer/iot', icon: Cpu },
-        { label: 'Smart Irrigation', href: '/farmer/irrigation', icon: Droplets, badge: 'Auto' },
-        { label: 'IoT System Alerts', href: '/farmer/iot-alerts', icon: AlertTriangle },
-        { label: 'AI Farm Agronomist', href: '/farmer/ai', icon: Bot, badge: 'Smart' },
+        { label: tt('nav.cropProgression'), href: '/farmer/crop-monitoring', icon: Sprout },
+        { label: tt('nav.cropCalendar'), href: '/farmer/crop-calendar', icon: Calendar },
+        { label: tt('nav.harvestReminders'), href: '/farmer/harvest-reminder', icon: BellRing },
+        { label: tt('nav.agroWeather'), href: '/farmer/iot', icon: Cpu },
+        { label: tt('nav.agroAlerts'), href: '/farmer/iot-alerts', icon: AlertTriangle },
+        { label: tt('nav.aiAgronomist'), href: '/farmer/ai', icon: Bot, badge: 'Smart' },
       ],
     },
     {
-      title: 'Verification & Profile',
+      title: tt('nav.farmerProfile'),
       items: [
-        { label: 'Farmer Profile & Farm', href: '/farmer/profile', icon: UserCheck },
+        { label: tt('nav.farmerProfile'), href: '/farmer/profile', icon: UserCheck },
       ],
     },
   ];

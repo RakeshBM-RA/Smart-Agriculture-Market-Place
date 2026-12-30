@@ -29,12 +29,12 @@
 // 1. WI-FI CONFIGURATION
 // ================================================================
 
-const char* WIFI_SSID = "123456";
-const char* WIFI_PASSWORD = "22222222";
+const char* WIFI_SSID = "123";
+const char* WIFI_PASSWORD = "12345678";
 
 // Update this to your computer's current local IP address.
 const char* SERVER_URL =
-  "http://10.158.26.243:3000/api/iot/telemetry";
+  "http://10.221.163.243:3000/api/iot/telemetry";
 
 // ================================================================
 // 2. TIMING CONFIGURATION

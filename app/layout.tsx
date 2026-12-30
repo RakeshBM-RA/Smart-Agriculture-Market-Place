@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import AppShell from '@/components/layout/AppShell';
+import AgriSmartAssistant from '@/components/AgriSmartAssistant';
 import { MarketplaceProvider } from '@/lib/context/MarketplaceContext';
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default function RootLayout({
       <body className="bg-slate-50 text-slate-900 antialiased min-h-screen">
         <MarketplaceProvider>
           <AppShell>{children}</AppShell>
+          <AgriSmartAssistant />
         </MarketplaceProvider>
       </body>
     </html>

@@ -5,17 +5,19 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, Grid, ShoppingBag, Package, User } from 'lucide-react';
 import { useMarketplace } from '@/lib/context/MarketplaceContext';
+import { useTranslation } from '@/lib/locales/translate';
 
 export default function BuyerBottomNav() {
   const pathname = usePathname();
   const { cartItemsCount } = useMarketplace();
+  const { t: tt } = useTranslation();
 
   const NAV_ITEMS = [
-    { label: 'Home', href: '/buyer', icon: Home },
-    { label: 'Categories', href: '/buyer/categories', icon: Grid },
-    { label: 'Cart', href: '/buyer/cart', icon: ShoppingBag, badge: cartItemsCount },
-    { label: 'Orders', href: '/buyer/orders', icon: Package },
-    { label: 'Profile', href: '/buyer/profile', icon: User },
+    { label: tt('nav.buyerHome'), href: '/buyer', icon: Home },
+    { label: tt('nav.categories'), href: '/buyer/categories', icon: Grid },
+    { label: tt('nav.cart'), href: '/buyer/cart', icon: ShoppingBag, badge: cartItemsCount },
+    { label: tt('nav.orders'), href: '/buyer/orders', icon: Package },
+    { label: tt('nav.profile'), href: '/buyer/profile', icon: User },
   ];
 
   return (

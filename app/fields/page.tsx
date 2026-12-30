@@ -188,7 +188,7 @@ export default function FieldsPage() {
                   Zone: {field.irrigationZoneId ? 'Irrigation Linked' : 'Standard'}
                 </span>
                 <Link
-                  href="/irrigation"
+                  href="/farmer/iot"
                   className="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1 group-hover:translate-x-0.5 transition-transform"
                 >
                   <span>Irrigation Controls</span>

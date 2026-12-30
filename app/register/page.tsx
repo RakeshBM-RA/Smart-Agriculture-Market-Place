@@ -24,6 +24,8 @@ export default function RegisterPage() {
   const { register, getRegisteredAccounts } = useMarketplace();
 
   // Form states
+  const [roleChoice, setRoleChoice] = useState<'BUYER' | 'FARMER'>('BUYER');
+  const [farmName, setFarmName] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -66,6 +68,7 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setErrorMsg('');
     setSuccessMsg('');
 
@@ -77,32 +80,36 @@ export default function RegisterPage() {
       setErrorMsg('Password and Confirm Password do not match.');
       return;
     }
-    if (phone.length < 10) {
+    const phoneDigits = phone.replace(/\D/g, '').slice(-10);
+    if (phoneDigits.length !== 10) {
       setErrorMsg('Please enter a valid 10-digit mobile number.');
       return;
     }
 
     setLoading(true);
 
+    const normalizedEmail = email.trim().toLowerCase();
     const result = await register({
-      name: fullName,
-      phone: phone.startsWith('+91') ? phone : `+91 ${phone}`,
-      email: email || `${phone}@agrimarket.in`,
+      name: fullName.trim(),
+      role: roleChoice,
+      farmName: roleChoice === 'FARMER' ? farmName.trim() : undefined,
+      phone: `+91 ${phoneDigits}`,
+      email: normalizedEmail || `user.${phoneDigits}@agrimarket.in`,
       state,
-      district,
-      villageOrCity,
-      pincode,
+      district: district.trim(),
+      villageOrCity: villageOrCity.trim(),
+      pincode: pincode.trim(),
       avatarUrl: photoPreview || undefined,
       password,
     });
 
-    if (result) {
+    if (result.user) {
       setSuccessMsg('Account created successfully! Redirecting to login...');
       setTimeout(() => {
         router.push('/login?registered=true');
       }, 1200);
     } else {
-      setErrorMsg('Registration failed. Email or mobile may already be registered.');
+      setErrorMsg(result.error || 'Unexpected registration failure.');
     }
     setLoading(false);
   };
@@ -138,6 +145,40 @@ export default function RegisterPage() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Account Type */}
+          <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 border border-slate-200">
+            {(['BUYER', 'FARMER'] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setRoleChoice(r)}
+                className={`py-2 rounded-xl text-xs font-extrabold transition-all ${
+                  roleChoice === r
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {r === 'BUYER' ? 'Buyer Account' : 'Farmer / Producer'}
+              </button>
+            ))}
+          </div>
+
+          {roleChoice === 'FARMER' && (
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase font-mono mb-1">
+                Farm / Estate Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={farmName}
+                onChange={(e) => setFarmName(e.target.value)}
+                placeholder="e.g. Green Valley Organic Farm"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-600"
+              />
+            </div>
+          )}
+
           {/* Optional Profile Photo Upload */}
           <div className="flex items-center gap-4 p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
             <div className="relative w-14 h-14 rounded-2xl bg-slate-200 border-2 border-dashed border-slate-300 flex items-center justify-center overflow-hidden shrink-0">
@@ -174,7 +215,7 @@ export default function RegisterPage() {
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Ramesh Patel or Priya Verma"
+                placeholder="Enter your full name"
                 className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
               />
             </div>

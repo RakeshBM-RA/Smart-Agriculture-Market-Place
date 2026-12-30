@@ -1229,7 +1229,7 @@ export const INITIAL_NOTIFICATIONS: FarmNotification[] = [
     type: 'RAIN',
     severity: 'INFO',
     isRead: false,
-    linkUrl: '/irrigation',
+    linkUrl: '/farmer/iot',
     createdAt: '2026-09-10T14:45:00Z',
   },
   {
@@ -1275,7 +1275,7 @@ export const INITIAL_AI_INSIGHTS: AIInsight[] = [
     description:
       'Atmospheric front will deliver 14.5 mm rainfall starting Friday afternoon. With current moisture at 64.5%, holding irrigation will save approximately 18,500 Liters of water and reduce root disease vulnerability.',
     confidence: 94,
-    actionUrl: '/irrigation',
+    actionUrl: '/farmer/iot',
     actionText: 'Review Zone 1 Controls',
     createdAt: '2026-09-10T14:00:00Z',
   },
